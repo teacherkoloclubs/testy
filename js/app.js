@@ -639,7 +639,7 @@
         'Введи <b>логін</b> (наприклад, <code>7ivanenko12</code>) і <b>пароль</b> з картки. Пошта не потрібна.',
         'Натисни <b>«Увійти»</b>. Відкриється сторінка твого класу з предметами.',
         'Щоб змінити пароль, натисни <b>🔑 Пароль</b> угорі сторінки. Запам’ятай новий пароль!'],
-        ['Забув пароль — звернися до вчителя: він може видати новий.', 'Не повідомляй свій пароль іншим учням.', 'Після уроку на шкільному комп’ютері натисни <b>«Вийти»</b>.']),
+        ['Забув пароль — звернися до вчителя: він може видати новий.', 'Не повідомляй свій пароль іншим учням.', 'Після уроку на шкільному комп’ютері натисни <b>«Вийти»</b>.', 'Якщо 15 хвилин нічого не робити, портал сам виконає вихід (за хвилину покаже попередження «Ти ще тут?»).']),
       sec('predmety', '📚', 'Предмети та параграфи', 'На головній сторінці — предмети твого класу.', [
         'Обери предмет — відкриється список розділів і параграфів, як у підручнику.',
         'Біля параграфа стоїть позначка <b>✅ Виконано</b> або <b>⏳ Не виконано</b> та дата уроку за розкладом 📅.',
@@ -835,7 +835,8 @@
     $app.querySelector('#loginForm').addEventListener('submit', async e => {
       e.preventDefault();
       const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Входимо…';
-      try { await Store.signIn($app.querySelector('#lg').value, $app.querySelector('#pw').value); }
+      try { try { localStorage.setItem('idleLast', String(Date.now())); } catch (x) { /* ignore */ }
+        await Store.signIn($app.querySelector('#lg').value, $app.querySelector('#pw').value); }
       catch (ex) { $app.querySelector('#lErr').textContent = ex.message; b.disabled = false; b.textContent = 'Увійти →'; }
     });
     const fg = $app.querySelector('#forgot');
@@ -3392,10 +3393,60 @@
     draw();
   }
 
+  /* ---------------- автовихід учня після 15 хв неактивності ---------------- */
+  const IDLE_MS = 15 * 60 * 1000, IDLE_WARN = 60 * 1000, IDLE_KEY = 'idleLast';
+  let idleTick = null, idleWarned = false;
+  const lsGet = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* ignore */ } };
+  let idleLocal = Date.now();
+  const idleLast = () => Math.max(idleLocal, lsGet(IDLE_KEY)); /* активність в будь-якій вкладці */
+  function idleMark() {
+    if (!user || user.role !== 'student') return;
+    const now = Date.now();
+    if (now - idleLocal < 2000 && !idleWarned) return;
+    idleLocal = now; lsSet(IDLE_KEY, now);
+    if (idleWarned) { idleWarned = false; const w = document.getElementById('idleWarn'); if (w) w.remove(); }
+  }
+  function idleLogout() {
+    idleStop();
+    ss.setItem('idleOut', '1');
+    history.replaceState(null, '', '#/'); lastHash = '#/'; skipGuard = true;
+    Store.signOut();
+  }
+  function idleCheck() {
+    if (!user || user.role !== 'student') { idleStop(); return; }
+    const left = IDLE_MS - (Date.now() - idleLast());
+    if (left <= 0) return idleLogout();
+    let w = document.getElementById('idleWarn');
+    if (left <= IDLE_WARN) {
+      idleWarned = true;
+      if (!w) { w = document.createElement('div'); w.id = 'idleWarn'; w.className = 'idle-warn';
+        w.innerHTML = `<div class="idle-box"><div class="idle-i">⏳</div><h3>Ти ще тут?</h3><p>Через <b id="idleSec">60</b> с буде автоматичний вихід, бо ти довго нічого не робив(ла).</p><button class="btn brand" id="idleStay">Я тут, продовжити</button></div>`;
+        document.body.appendChild(w); w.querySelector('#idleStay').onclick = () => { idleWarned = true; idleMark(); }; }
+      const sec = w.querySelector('#idleSec'); if (sec) sec.textContent = Math.ceil(left / 1000);
+    } else if (w) { w.remove(); idleWarned = false; }
+  }
+  function idleStart() {
+    if (idleTick) return;
+    idleLocal = Date.now(); lsSet(IDLE_KEY, idleLocal);
+    idleTick = setInterval(idleCheck, 1000);
+  }
+  function idleStop() { clearInterval(idleTick); idleTick = null; idleWarned = false; const w = document.getElementById('idleWarn'); if (w) w.remove(); }
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll', 'input'].forEach(ev => document.addEventListener(ev, idleMark, { passive: true, capture: true }));
+  /* після сну комп’ютера чи повернення у вкладку — одразу перевірити час */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && idleTick) idleCheck(); });
+
   /* ---------------- старт ---------------- */
   window.App = { modal, plural, toast };
   Store.onAuth(async (u, err) => {
     user = u;
+    if (u && u.role === 'student') {
+      /* якщо вкладку відкрили після довгої перерви — сесію учня завершуємо */
+      const last = lsGet(IDLE_KEY);
+      if (last && Date.now() - last > IDLE_MS) { lsSet(IDLE_KEY, Date.now()); ss.setItem('idleOut', '1'); Store.signOut(); return; }
+      idleStart();
+    } else idleStop();
+    if (!u && !err && ss.getItem('idleOut')) { try { sessionStorage.removeItem('idleOut'); } catch (x) { /* ignore */ } setChrome(); renderLogin('Тебе автоматично виведено з порталу через 15 хвилин неактивності. Увійди знову.'); return; }
     if (!u && err) { setChrome(); renderLogin(err); return; }
     if (u && Store.getCatalog) {
       try {
