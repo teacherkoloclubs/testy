@@ -785,3 +785,14 @@ th.j-focus { box-shadow: inset 0 -3px 0 #EAB308; }
 .idle-box h3 { margin: 6px 0; font-size: 22px; }
 .idle-box p { color: #475569; font-weight: 600; margin: 0 0 16px; }
 .idle-box b { color: #DC2626; font-size: 18px; }
+
+/* ---- спроби учня: згортання днів і фільтр за предметом ---- */
+.att-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.att-chips { margin: 0; flex: 1; }
+.att-chips .fchip b { margin-left: 4px; font-size: 11px; opacity: .7; }
+.day-fold { cursor: pointer; user-select: none; }
+.day-fold td { transition: background .15s; }
+.day-fold:hover td { background: #EEF2FF; }
+.df-arr { display: inline-block; width: 18px; transition: transform .15s; color: var(--brand, #4F46E5); }
+.day-fold.shut .df-arr { transform: rotate(-90deg); }
+.df-n { float: right; font-weight: 700; text-transform: none; letter-spacing: 0; color: #94A3B8; font-size: 11.5px; }

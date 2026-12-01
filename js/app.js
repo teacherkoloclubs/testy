@@ -2041,7 +2041,7 @@
   }
 
   /* спроби, згруповані за днями: компактна таблиця без горизонтальної прокрутки */
-  function attemptsTable(D, list, withDel, noStudent) {
+  function attemptsTable(D, list, withDel, noStudent, fold) {
     if (!list.length) return '<div class="empty" style="padding:20px">Спроб ще немає</div>';
     const dayKey = ms => { const d = new Date(ms || 0); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
     const dayLabel = ms => { const d = new Date(ms || 0), t = new Date(); t.setHours(0, 0, 0, 0); const diff = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
@@ -2051,9 +2051,12 @@
     const cols = 5 + (noStudent ? 0 : 1) + (withDel ? 1 : 0);
     list.forEach(r => {
       const k = dayKey(r.atMs);
-      if (k !== prev) { html += `<tr class="day-row"><td colspan="${cols}">${dayLabel(r.atMs)}</td></tr>`; prev = k; }
+      const shut = fold && fold.has(k);
+      if (k !== prev) { const n = list.filter(y => dayKey(y.atMs) === k).length;
+        html += fold ? `<tr class="day-row day-fold ${shut ? 'shut' : ''}" data-day="${k}" tabindex="0" title="Згорнути / розгорнути"><td colspan="${cols}"><span class="df-arr">▾</span>${dayLabel(r.atMs)}<span class="df-n">${n} ${plural(n, 'спроба', 'спроби', 'спроб')}</span></td></tr>`
+          : `<tr class="day-row"><td colspan="${cols}">${dayLabel(r.atMs)}</td></tr>`; prev = k; }
       const s = D.stuById[r.uid], x = D.subById[r.course];
-      html += `<tr><td class="t-time">${time(r.atMs)}</td>
+      html += `<tr${fold ? ` data-dk="${k}"${shut ? ' hidden' : ''}` : ''}><td class="t-time">${time(r.atMs)}</td>
         ${noStudent ? '' : `<td class="t-name">${s ? `<a href="javascript:void(0)" data-st="${s.uid}">${esc(s.name)}</a><small>${s.cls} кл.</small>` : `${esc(r.name || '—')}<small>видалений</small>`}</td>`}
         <td class="t-test"><span>${esc(resTitle(r))}${r.manual ? ' <span class="tag" title="Оцінку внесено вчителем вручну">✍️ вручну</span>' : ''}</span><small>${x ? esc(x.icon) + ' ' + esc(x.name) + ' · ' + x.cls + ' кл.' : ''} · ${KIND[r.kind] || ''}</small></td>
         <td class="c"><span class="cell ${r.passed ? gradeClass(r.score) : 'g-lo'}" title="${r.passed ? 'Зараховано' : 'Не зараховано'}">${r.score}${r.passed ? '' : '✕'}</span></td>
@@ -2062,6 +2065,18 @@
         ${withDel ? `<td class="c"><button class="icon-btn adm-del" data-rdel="${esc(r.id)}" title="Видалити спробу (учень зможе пройти тест ще раз)">✕</button></td>` : ''}</tr>`;
     });
     return `<div class="table-wrap"><table class="tbl tbl-compact tbl-att"><tbody>${html}</tbody></table></div>`;
+  }
+  /* згортання днів у таблиці спроб */
+  function bindDayFold(box, fold) {
+    const sync = () => { const all = [...box.querySelectorAll('.day-fold')]; const b1 = box.querySelector('#afAll');
+      if (b1) b1.textContent = all.length && all.every(d => d.classList.contains('shut')) ? '▸ Розгорнути все' : '▾ Згорнути все'; };
+    const set = (row, shut) => { const k = row.dataset.day; row.classList.toggle('shut', shut); if (shut) fold.add(k); else fold.delete(k);
+      box.querySelectorAll(`tr[data-dk="${k}"]`).forEach(t => t.hidden = shut); };
+    box.querySelectorAll('.day-fold').forEach(row => { const tg = () => { set(row, !row.classList.contains('shut')); sync(); };
+      row.onclick = tg; row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tg(); } }; });
+    const b = box.querySelector('#afAll');
+    if (b) b.onclick = () => { const rows = [...box.querySelectorAll('.day-fold')]; const open = rows.every(d => d.classList.contains('shut')); rows.forEach(d => set(d, !open)); sync(); };
+    sync();
   }
   function bindStudentLinks(D, box) {
     box.querySelectorAll('[data-st]').forEach(el => el.onclick = () => studentProfile(D, D.stuById[el.dataset.st]));
@@ -2325,6 +2340,14 @@
     if (!s) return;
     const r = studentRow(D, s);
     let rs = D.results.filter(x => x.uid === s.uid && D.subById[x.course]);
+    let fSub = '';
+    const fold = new Set();
+    /* за замовчуванням розгорнуті лише 2 останні дні */
+    { const keys = [...new Set(rs.map(x => { const d = new Date(x.atMs || 0); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }))]; keys.slice(2).forEach(k => fold.add(k)); }
+    const attHtml = () => { const subs = [...new Set(rs.map(x => x.course))].map(id => D.subById[id]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+      const list = fSub ? rs.filter(x => x.course === fSub) : rs;
+      return `<div class="att-bar">${subs.length > 1 ? `<div class="fchips att-chips"><button class="fchip ${!fSub ? 'on' : ''}" data-fsub="">Усі предмети <b>${rs.length}</b></button>${subs.map(x => `<button class="fchip ${fSub === x.id ? 'on' : ''}" data-fsub="${x.id}">${esc(x.icon)} ${esc(x.name)} <b>${rs.filter(y => y.course === x.id).length}</b></button>`).join('')}</div>` : '<span></span>'}
+        ${list.length ? '<button class="btn light sm" id="afAll">▾ Згорнути все</button>' : ''}</div>${attemptsTable(D, list, true, true, fold)}`; };
     const draw = () => `<h2>${esc(s.name)}</h2><p class="muted" style="font-weight:700;margin-bottom:12px">${s.cls} клас · логін <code>${esc(s.login || '')}</code> · останній вхід: ${ago(r.last)}</p>
       ${flagsHtml(D, r, true)}
       <div class="stat-tiles sm"><div class="card stat-tile"><div class="v">${r.avg ?? '—'}</div><div class="k">Середній бал</div></div>
@@ -2335,15 +2358,22 @@
           <td><a class="btn light sm" href="#/teacher/results/journal/${x.cls}/${x.id}" data-close title="Журнал">📒</a> <a class="btn light sm" href="#/chat/${x.id}/${s.uid}" data-close title="Написати учню">💬</a></td></tr>`; }).join('')}</tbody></table></div>
       <h3 class="rs-h">Усі спроби (${rs.length})</h3>
       <p class="muted" style="font-size:13px;font-weight:700;margin-bottom:8px">Зарахований тест блокується для учня. Щоб дозволити пройти його ще раз, видаліть спробу (✕).</p>
-      ${attemptsTable(D, rs, true, true)}
+      <div id="attBox">${attHtml()}</div>
       <div class="m-actions"><button class="btn light" id="spMan">✍️ Зарахувати вручну</button><button class="btn brand" data-close>Закрити</button></div>`;
     modal(draw(), function mount(box, close) {
       const mb = box.querySelector('#spMan'); if (mb) mb.onclick = () => { close(); manualCreditDialog(D, { cls: s.cls, uid: s.uid }); };
-      box.querySelectorAll('[data-rdel]').forEach(bt => bt.onclick = async () => {
-        await delAttempt(D, bt.dataset.rdel); rs = rs.filter(x => x.id !== bt.dataset.rdel);
-        Object.assign(r, studentRow(D, s)); box.innerHTML = draw();
-        box.querySelectorAll('[data-close]').forEach(x => x.onclick = () => { close(); route(); }); mount(box, close);
-      });
+      const ab = box.querySelector('#attBox');
+      const bindAtt = () => {
+        bindDayFold(ab, fold);
+        ab.querySelectorAll('[data-fsub]').forEach(c => c.onclick = () => { fSub = c.dataset.fsub; ab.innerHTML = attHtml(); bindAtt(); });
+        ab.querySelectorAll('[data-rdel]').forEach(bt => bt.onclick = async () => {
+          await delAttempt(D, bt.dataset.rdel); rs = rs.filter(x => x.id !== bt.dataset.rdel);
+          if (fSub && !rs.some(x => x.course === fSub)) fSub = '';
+          Object.assign(r, studentRow(D, s)); box.innerHTML = draw();
+          box.querySelectorAll('[data-close]').forEach(x => x.onclick = () => { close(); route(); }); mount(box, close);
+        });
+      };
+      bindAtt();
     }, { wide: true });
   }
 
