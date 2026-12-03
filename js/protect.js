@@ -3,7 +3,9 @@
    фото телефоном), тому тут — максимум того, що можливо на веб-сторінці. */
 (function () {
   const body = document.body;
-  let leaves = 0;
+  let leaves = 0, lastLeave = 0, onLeave = null;
+  /* один вихід — одна подія (blur, приховування вкладки й вихід з повного екрана часто йдуть разом) */
+  function leave() { const t = Date.now(); if (t - lastLeave < 1500) return; lastLeave = t; leaves++; if (onLeave) try { onLeave(leaves); } catch (e) { /* ігноруємо */ } }
   const on = () => body.classList.contains('protect');
   const shieldOn = () => body.dataset.shield === '1';
 
@@ -43,10 +45,10 @@
     if (k === 'meta' || k === 'os') body.classList.remove('hidden-content');
   }, true);
 
-  window.addEventListener('blur', () => { if (on() && shieldOn()) { leaves++; showShield(); } });
+  window.addEventListener('blur', () => { if (on() && shieldOn()) { leave(); showShield(); } });
   window.addEventListener('focus', () => { body.classList.remove('hidden-content'); hideShield(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && on() && shieldOn()) showShield();
+    if (document.hidden && on() && shieldOn()) { leave(); showShield(); }
     else if (!document.hidden && document.hasFocus()) hideShield();
   });
   document.getElementById('shield') && document.getElementById('shield').addEventListener('click', hideShield);
@@ -59,7 +61,9 @@
       body.dataset.shield = shield ? '1' : '0';
       if (!shield) hideShield();
     },
-    resetLeaves() { leaves = 0; },
+    resetLeaves() { leaves = 0; lastLeave = 0; },
+    addLeave: leave,
+    set onLeave(fn) { onLeave = fn; },
     get leaves() { return leaves; }
   };
 })();

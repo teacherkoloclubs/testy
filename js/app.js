@@ -654,11 +654,12 @@
         ['Вправи в презентації не впливають на оцінку — сміливо пробуй.']),
       sec('test', '📝', 'Тести', 'Тест за параграф — 12 питань, за розділ — 24, річний — 36.', [
         'Натисни <b>📝 Тест</b> біля параграфа (або <b>«Почати»</b> біля підсумкового тесту).',
+        'Натисни <b>⛶ Почати тест на весь екран</b> — тест відкриється на весь екран (на iPhone — без меню порталу).',
         'Уважно читай запитання: у деяких одна правильна відповідь, у деяких — кілька (це написано під запитанням).',
         'На кожне запитання відведено час — стеж за таймером.',
         'Після останнього запитання побачиш оцінку та правильні відповіді.',
         `Тест <b>зараховано</b>, якщо оцінка не нижча за <b>${C.passScore}</b>. Зарахований тест закривається 🔒.`],
-        ['Не виходь з вікна тесту й не перемикай вкладки — вчитель бачить кількість виходів.', 'Якщо тест не зараховано, його можна пройти ще раз.', 'Перескласти зарахований тест можна лише з дозволу вчителя.']),
+        ['Не виходь з повного екрана й не перемикай вкладки: кожен вихід бачить вчитель, а після 3 виходів тест завершиться автоматично.', 'Якщо тест не зараховано, його можна пройти ще раз.', 'Перескласти зарахований тест можна лише з дозволу вчителя.']),
       sec('dz', '🏠', 'Домашнє завдання та ігри', '', [
         'Кнопка <b>🏠 Д/з</b> біля параграфа відкриває творче домашнє завдання.',
         'Кнопка <b>🎮 Ігри</b> (у початковій школі) — повторення теми в ігровій формі.'], []),
@@ -754,6 +755,81 @@
     };
   }
 
+  /* ---------------- режим іспиту: тест учня лише на повний екран ----------------
+     Учень бачить питання тільки після переходу в повний екран. Кожен вихід (Esc, свайп, інша
+     програма чи вкладка) рахується; після EXAM_MAX виходів тест завершується автоматично.
+     На iPhone повний екран сторінки неможливий — там рахуються виходи з вкладки/програми.
+     Вчителів і адміністратора режим не стосується. */
+  const EXAM_MAX = 3;
+  let EXAM = null;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const fsCan = () => { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && document.fullscreenEnabled !== false; };
+  async function fsEnter() {
+    const d = document.documentElement;
+    try { if (d.requestFullscreen) await d.requestFullscreen({ navigationUI: 'hide' }); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); } catch (e) { /* відмова браузера */ }
+    await new Promise(r => setTimeout(r, 120));
+    return !!fsEl();
+  }
+  function fsExit() { try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* ігноруємо */ } }
+  function examCover(n) {
+    let c = document.getElementById('examCover');
+    if (n == null) { if (c) c.remove(); return; }
+    const left = EXAM_MAX - n;
+    if (!c) { c = document.createElement('div'); c.id = 'examCover'; c.className = 'exam-cover'; document.body.appendChild(c); }
+    c.innerHTML = `<div class="exam-box"><div class="exam-i">🚨</div><h2>Ти вийшов(ла) з повного екрана</h2>
+      <p>Це вихід <b>${n}</b> з ${EXAM_MAX}. ${left > 0 ? `Ще ${left} ${plural(left, 'вихід', 'виходи', 'виходів')} — і тест завершиться автоматично з поточними відповідями.` : ''}</p>
+      <p class="muted">Таймер іде далі, відповіді збережено.</p>
+      <button class="btn brand" id="examBack">↩ Повернутися до тесту</button></div>`;
+    c.querySelector('#examBack').onclick = async () => { if (fsCan()) { if (await fsEnter()) examCover(null); else toast('Дозволь повний екран, щоб продовжити'); } else examCover(null); };
+  }
+  function examOff() {
+    if (!EXAM) return;
+    clearInterval(EXAM.watch); EXAM = null;
+    Protect.onLeave = null; examCover(null);
+    document.body.classList.remove('exam-mode'); fsExit();
+  }
+  function examOn() {
+    examOff();
+    document.body.classList.add('exam-mode');
+    EXAM = { watch: setInterval(() => { if (!view || !view.active) examOff(); }, 500) };
+    Protect.onLeave = n => {
+      if (!EXAM || !view || !view.active) return;
+      if (n >= EXAM_MAX) {
+        examCover(null);
+        if (view.forceFinish) view.forceFinish();
+        examOff();
+        return;
+      }
+      examCover(n);
+    };
+  }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
+    if (!EXAM) return;
+    if (!fsEl() && view && view.active) { if (Protect.addLeave) Protect.addLeave(); if (view && view.active && EXAM && !document.getElementById('examCover')) examCover(Protect.leaves); }
+    else if (fsEl() && document.getElementById('examCover') && document.hasFocus()) examCover(null);
+  }));
+  /* екран-«ворота» перед тестом учня; begin() запускає сам тест */
+  function examGate(begin, title) {
+    if (!user || user.role !== 'student') { begin(); return; }
+    examOff();
+    const can = fsCan();
+    $app.innerHTML = `<div class="card exam-gate">
+      <div class="exam-i">🔒</div><h1>${esc(title || 'Тест')}</h1>
+      <p class="exam-lead">${can ? 'Тест відкриється <b>на весь екран</b>.' : 'Тест відкриється без меню порталу.'} Не виходь з нього до кінця тесту.</p>
+      <ul class="exam-rules">
+        <li>${can ? '🖥 Вихід з повного екрана (Esc, свайп), ' : '📱 '}перехід в іншу вкладку чи програму — це <b>порушення</b>.</li>
+        <li>⚠️ Кожне порушення фіксується, і вчитель його бачить.</li>
+        <li>🚫 Після <b>${EXAM_MAX}</b> ${plural(EXAM_MAX, 'виходу', 'виходів', 'виходів')} тест завершиться автоматично з поточними відповідями.</li>
+        <li>⏱ Таймер запуститься одразу після натискання кнопки.</li></ul>
+      <button class="btn brand big" id="examGo">${can ? '⛶ Почати тест на весь екран' : '▶ Почати тест'}</button>
+      <div><a class="btn light sm" href="javascript:history.back()" style="margin-top:12px">← Назад</a></div></div>`;
+    $app.querySelector('#examGo').onclick = async ev => {
+      ev.target.disabled = true;
+      if (can && !(await fsEnter())) { ev.target.disabled = false; toast('Браузер не дозволив повний екран — натисни ще раз і дозволь'); return; }
+      examOn(); begin(); window.scrollTo(0, 0);
+    };
+  }
+
   /* ---------------- маршрутизатор ---------------- */
   let lastHash = location.hash;
   async function route() {
@@ -768,6 +844,7 @@
     }
     skipGuard = false;
     if (view) { view.destroy(); view = null; }
+    examOff();
     lastHash = hash;
     Protect.set(user && user.role === 'student', false);
     document.body.classList.remove('theme-primary');
@@ -1239,7 +1316,8 @@
         return;
       }
     }
-    const start = () => {
+    const start = () => examGate(begin, title);
+    const begin = () => {
       if (view) view.destroy();
       Protect.set(true, user.role === 'student');
       view = TestEngine.run($app, {
@@ -1376,7 +1454,8 @@
         myResults: async () => (await Store.myResults()).filter(r => r.course === id && r.kind === 'units'),
         onStart: start });
     };
-    const start = () => {
+    const start = () => examGate(beginU, 'Префікси та одиниці вимірювання');
+    const beginU = () => {
       if (view) view.destroy();
       Protect.set(true, student);
       window.scrollTo(0, 0);
@@ -2061,7 +2140,7 @@
         <td class="t-test"><span>${esc(resTitle(r))}${r.manual ? ' <span class="tag" title="Оцінку внесено вчителем вручну">✍️ вручну</span>' : ''}</span><small>${x ? esc(x.icon) + ' ' + esc(x.name) + ' · ' + x.cls + ' кл.' : ''} · ${KIND[r.kind] || ''}</small></td>
         <td class="c"><span class="cell ${r.passed ? gradeClass(r.score) : 'g-lo'}" title="${r.passed ? 'Зараховано' : 'Не зараховано'}">${r.score}${r.passed ? '' : '✕'}</span></td>
         ${r.manual ? `<td class="c t-meta" colspan="2"><b>✍️ вручну</b><small>${esc(r.byName || 'вчитель')}${r.note ? ' · ' + esc(r.note) : ''}</small></td>` : `<td class="c t-meta"><b>${r.full}/${r.total}</b><small>правильно</small></td>
-        <td class="c t-meta"><b>${fmtDur(r.durationSec || 0)}${r.auto ? ' ⌛' : ''}</b><small>${r.leaves ? '⚠️ виходів: ' + r.leaves : 'без виходів'}</small></td>`}
+        <td class="c t-meta"><b>${fmtDur(r.durationSec || 0)}${r.auto ? ' ⌛' : ''}</b><small>${r.forced ? '🚫 авто-завершено · виходів: ' + (r.leaves || 0) : r.leaves ? '⚠️ виходів: ' + r.leaves : 'без виходів'}</small></td>`}
         ${withDel ? `<td class="c"><button class="icon-btn adm-del" data-rdel="${esc(r.id)}" title="Видалити спробу (учень зможе пройти тест ще раз)">✕</button></td>` : ''}</tr>`;
     });
     return `<div class="table-wrap"><table class="tbl tbl-compact tbl-att"><tbody>${html}</tbody></table></div>`;

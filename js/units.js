@@ -176,7 +176,7 @@
       if (left <= 0) finish(true);
     }
 
-    async function finish(auto) {
+    async function finish(auto, why) {
       if (done) return; done = true; clearInterval(timer);
       const dur = Math.round(Math.min(elapsed(), total));
       const parsed = vals.map(parse);
@@ -188,7 +188,7 @@
         <div class="card result-card">
           <div class="score-big" style="color:${score >= 10 ? 'var(--ok)' : score >= 7 ? '#C67700' : score >= 4 ? 'var(--warn)' : 'var(--bad)'}">${score}<small> / 12</small></div>
           <h2>${score >= 12 ? 'Бездоганно! 🏆' : score >= 10 ? 'Чудово! 🎉' : score >= 7 ? 'Добре! 👍' : 'Варто повторити префікси 📚'}</h2>
-          <div class="result-stats"><span>✅ Правильно: ${correct} з ${n}</span><span>⏱ Час: ${fmt(dur)}</span>${auto ? '<span>⌛ Час вийшов — перевірено автоматично</span>' : ''}</div>
+          <div class="result-stats"><span>✅ Правильно: ${correct} з ${n}</span><span>⏱ Час: ${fmt(dur)}</span>${why === 'leaves' ? '<span>🚫 Тест завершено автоматично: забагато виходів з повного екрана</span>' : auto ? '<span>⌛ Час вийшов — перевірено автоматично</span>' : ''}</div>
           <div class="m-actions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
             <button class="btn brand" id="uAgain">🔄 Пройти ще раз</button><a class="btn light" href="${ctx.backHref}">До предмета</a></div>
           <p class="muted" id="uSaved" style="margin-top:14px;font-weight:700">${ctx.student ? 'Зберігаємо результат…' : 'Пробне проходження вчителя — результат не зберігається.'}</p>
@@ -221,6 +221,7 @@
     const first = body.querySelector('input[data-i="0"]'); if (first) first.focus({ preventScroll: true });
     return {
       get active() { return !done; },
+      forceFinish() { finish(true, 'leaves'); },
       destroy() { destroyed = true; clearInterval(timer); }
     };
   }

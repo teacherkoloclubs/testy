@@ -171,7 +171,7 @@
       }
     });
 
-    async function finish(auto) {
+    async function finish(auto, why) {
       if (done) return; done = true;
       clearInterval(timer);
       if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -194,7 +194,7 @@
           <div class="result-stats">
             <span>✅ Повністю правильно: ${full} з ${n}</span>
             <span>⏱ Час: ${fmt(dur)}</span>
-            ${auto ? '<span>⌛ Час вийшов — перевірено автоматично</span>' : ''}
+            ${why === 'leaves' ? '<span>🚫 Тест завершено автоматично: забагато виходів з повного екрана</span>' : auto ? '<span>⌛ Час вийшов — перевірено автоматично</span>' : ''}
           </div>
           <div class="m-actions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
             ${canRetry ? '<button class="btn brand" id="tAgain">🔄 Пройти ще раз</button>' : '<span class="btn done-btn">🔒 Тест зараховано</span>'}
@@ -215,10 +215,16 @@
         score, passed, total: n, full, points: Math.round(sum * 100) / 100,
         durationSec: dur, auto: !!auto, leaves: Protect.leaves
       });
+      if (why === 'leaves') result.forced = true;
       try { await opts.onSave(result); const s = body.querySelector('#tSaved'); if (s) s.textContent = 'Результат збережено ✔'; }
       catch (e) { const s = body.querySelector('#tSaved'); if (s) { s.textContent = 'Не вдалося зберегти результат: ' + e.message; s.style.color = 'var(--bad)'; } }
 
-      if (!passed) {
+      if (why === 'leaves') {
+        App.modal(`<div class="m-emoji">🚫</div><h2>Тест завершено автоматично</h2>
+          <p>Ти забагато разів виходив(ла) з повного екрана. Тест перевірено з тими відповідями, які ти встиг(ла) дати: <b>${score}</b> ${App.plural(score, 'бал', 'бали', 'балів')} з ${C.maxScore}.${passed ? '' : '<br>Тест не зараховано — його потрібно виконати ще раз.'}</p>
+          <div class="m-actions">${passed ? '<button class="btn brand" data-close>Зрозуміло</button>' : '<button class="btn brand" data-close id="mRestart">Почати спочатку</button>'}</div>`,
+          (box) => { const r = box.querySelector('#mRestart'); if (r) r.addEventListener('click', () => opts.onRestart()); }, { lock: !passed });
+      } else if (!passed) {
         App.modal(`<div class="m-emoji">😕</div><h2>Тест не зараховано</h2>
           <p>Ти отримав(-ла) <b>${score}</b> ${App.plural(score, 'бал', 'бали', 'балів')} з ${C.maxScore}. Для зарахування потрібно щонайменше ${C.passScore}.<br>Тест необхідно виконати ще раз.</p>
           <div class="m-actions"><button class="btn brand" data-close id="mRestart">Почати спочатку</button></div>`,
@@ -232,6 +238,7 @@
 
     return {
       get active() { return !done; },
+      forceFinish() { finish(true, 'leaves'); },
       destroy() { destroyed = true; clearInterval(timer); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
     };
   }
