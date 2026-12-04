@@ -832,6 +832,51 @@
 
   /* ---------------- маршрутизатор ---------------- */
   let lastHash = location.hash;
+  /* ---- повернення на те саме місце сторінки ----
+     Повертаючись зі сторінки уроку (презентація, конспект, тест…) до списку параграфів,
+     прокручуємо до того параграфа й підсвічуємо його; для інших сторінок — відновлюємо прокрутку. */
+  const SCROLL_CONTENT = ['slides', 'plan', 'notes', 'test', 'units', 'kr', 'sim', 'games', 'lab', 'drill', 'chat', 'help'];
+  let SCROLL = {}; try { SCROLL = JSON.parse(sessionStorage.getItem('scrollPos') || '{}') || {}; } catch (e) { SCROLL = {}; }
+  let scrollJob = 0;
+  function scrollSave(h) {
+    if (!h) return;
+    SCROLL[h] = Math.round(window.scrollY || 0);
+    try { sessionStorage.setItem('scrollPos', JSON.stringify(SCROLL)); } catch (e) { /* ігноруємо */ }
+  }
+  function scrollRestore(hash, prev) {
+    const job = ++scrollJob;
+    const kind = hash.replace(/^#\/?/, '').split('/')[0];
+    if (SCROLL_CONTENT.includes(kind)) return;
+    /* урок, з якого повернулися */
+    const pp = (prev || '').replace(/^#\/?/, '').split('/');
+    let lid = null;
+    if (['slides', 'plan', 'notes', 'games', 'drill'].includes(pp[0])) lid = pp[2];
+    else if (pp[0] === 'test' && pp[2] === 'lesson') lid = pp[3];
+    else if (pp[0] === 'test' && pp[2] === 'section') lid = 'sec:' + pp[3];
+    else if (pp[0] === 'lab') lid = 'lab-' + pp[2];
+    else if (pp[0] === 'sim' && pp[3] != null) lid = 'sim-' + pp[2] + '-' + pp[3];
+    const y = SCROLL[hash];
+    if (!lid && !y) return;
+    let tries = 0;
+    const tick = () => {
+      if (job !== scrollJob || ++tries > 40) return;
+      let el = null;
+      if (lid && lid.startsWith('sec:')) el = document.querySelector(`[data-sec="${CSS.escape(lid.slice(4))}"]`);
+      else if (lid) el = document.getElementById('les-' + lid);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        window.scrollTo(0, Math.max(0, window.scrollY + r.top - window.innerHeight / 2 + r.height / 2));
+        el.classList.remove('les-flash'); void el.offsetWidth; el.classList.add('les-flash');
+        setTimeout(() => el.classList.remove('les-flash'), 2200);
+        return;
+      }
+      if (!lid || tries > 15) {
+        if (y && document.documentElement.scrollHeight >= y + window.innerHeight * 0.5) { window.scrollTo(0, y); return; }
+      }
+      setTimeout(tick, 100);
+    };
+    setTimeout(tick, 60);
+  }
   async function route() {
     const hash = location.hash || '#/';
     if (!skipGuard && view && view.active) {
@@ -845,12 +890,15 @@
     skipGuard = false;
     if (view) { view.destroy(); view = null; }
     examOff();
+    const prevHash = lastHash;
+    scrollSave(prevHash);
     lastHash = hash;
     Protect.set(user && user.role === 'student', false);
     document.body.classList.remove('theme-primary');
     setChrome();
     window.scrollTo(0, 0);
     if (!user) return renderLogin();
+    scrollRestore(hash, prevHash);
     const p = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     try {
       if (user.role === 'pending') return renderPending();
@@ -1034,11 +1082,11 @@
       ${course.sections.map(s => `
         <section class="section-block">
           <div class="section-head"><span class="sn" style="--sc:${s.color || meta.color}">${s.n}</span><h2>${esc(s.title)}</h2><span class="tag">${s.lessons.length} ${plural(s.lessons.length, 'урок', 'уроки', 'уроків')}</span></div>
-          ${labs.filter(x => x.sec === s.n).map(x => `<a class="card sim-row lab-row" href="#/lab/${id}/${x.n}"><span class="sim-row-i">🔬</span><span><b>Лабораторна робота № ${x.n}: ${esc(x.title)}</b><small>Віртуальний дослід за підручником · до § ${lessonNo(id, x.lesson) || ''} · вимірювання, таблиця, висновок</small></span><span class="btn brand sm">Виконати</span></a>`).join('')}
-          ${(sims[s.n] || []).map((x, i) => `<a class="card sim-row" href="#/sim/${id}/${s.n}/${i}"><span class="sim-row-i">🧪</span><span><b>Симуляція: ${esc(x.title)}</b><small>Інтерактивна модель до теми розділу · з завданнями</small></span><span class="btn brand sm">Відкрити</span></a>`).join('')}
+          ${labs.filter(x => x.sec === s.n).map(x => `<a class="card sim-row lab-row" id="les-lab-${x.n}" href="#/lab/${id}/${x.n}"><span class="sim-row-i">🔬</span><span><b>Лабораторна робота № ${x.n}: ${esc(x.title)}</b><small>Віртуальний дослід за підручником · до § ${lessonNo(id, x.lesson) || ''} · вимірювання, таблиця, висновок</small></span><span class="btn brand sm">Виконати</span></a>`).join('')}
+          ${(sims[s.n] || []).map((x, i) => `<a class="card sim-row" id="les-sim-${s.n}-${i}" href="#/sim/${id}/${s.n}/${i}"><span class="sim-row-i">🧪</span><span><b>Симуляція: ${esc(x.title)}</b><small>Інтерактивна модель до теми розділу · з завданнями</small></span><span class="btn brand sm">Відкрити</span></a>`).join('')}
           <div class="lesson-list">
             ${s.lessons.map(l => `
-              <div class="card lesson-row">
+              <div class="card lesson-row" id="les-${l.id}">
                 <span class="pnum" title="Параграф ${l.n}">§${l.n}</span><span class="ln">${l.emoji || '📘'}</span>
                 <div><h3>${esc(l.title)}</h3><div class="meta">Урок ${l.n}${l.pages ? ' · ' + esc(pg(l.pages)) : ''} ${dateBadge(l)} ${status(l.id)}</div></div>
                 <div class="lesson-actions">
@@ -1052,7 +1100,7 @@
                   ${user.role === 'student' && bm['mark:' + l.id] && bm['mark:' + l.id].best != null ? `<span class="grade ${gradeClass(bm['mark:' + l.id].best)}" title="Оцінка за урок від учителя">✍️ ${bm['mark:' + l.id].best}</span>` : ''}
                 </div>
               </div>`).join('')}
-            <div class="card lesson-row summary-row">
+            <div class="card lesson-row summary-row" data-sec="${s.n}">
               <span class="pnum blank"></span><span class="ln">🏁</span>
               <div><h3>Підсумковий тест за розділ ${s.n}</h3><div class="meta">${C.sectionQuestions} питань · ${Math.round(C.sectionQuestions * C.secondsPerQuestion / 60)} хв ${status('section-' + s.n)}</div></div>
               <div class="lesson-actions">${testBtn('section-' + s.n, `#/test/${id}/section/${s.n}`, 'Почати', 'brand')}${user.role === 'student' ? g('section-' + s.n) : ''}</div>

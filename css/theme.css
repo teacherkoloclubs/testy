@@ -814,3 +814,7 @@ html:fullscreen { background: var(--bg, #F6F7FB); }
 .exam-box h2 { margin: 8px 0; font-size: 21px; }
 .exam-box p { font-weight: 600; color: #334155; }
 .exam-box b { color: #DC2626; }
+
+/* ---- підсвічування параграфа, до якого повернулися ---- */
+.les-flash { animation: lesFlash 2.2s ease; position: relative; z-index: 1; }
+@keyframes lesFlash { 0%, 55% { box-shadow: 0 0 0 4px #FACC15, 0 10px 30px rgba(250,204,21,.35); } 100% { box-shadow: none; } }
