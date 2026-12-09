@@ -392,6 +392,8 @@
       <div class="sum-big" id="sumBig"></div><p id="sumText"></p><a class="btn brand sum-btn" href="${opts.testHref}">📝 Перевір себе в тесті</a></div>`);
     if (opts.sourceText) stage.insertAdjacentHTML('beforeend', `<div class="slide s-source"><div class="s-label">📚 Джерело інформації</div><h2>Матеріал підготовлено за підручником</h2><p class="src-text">${opts.sourceText}</p></div>`);
     const els = [...stage.querySelectorAll('.slide')];
+    /* панель керування в повноекранному режимі (видима лише на весь екран) */
+    stage.insertAdjacentHTML('beforeend', `<div class="fs-bar" id="fsBar"><button type="button" class="fs-b" id="fsPrev" title="Попередній слайд">←</button><span class="fs-n" id="fsCount"></span><button type="button" class="fs-b" id="fsNext" title="Наступний слайд">→</button><button type="button" class="fs-b fs-exit" id="fsExit" title="Вийти з повноекранного режиму (Esc)">✕ Вийти з повноекранного режиму</button></div>`);
     els.forEach(el => el.style.setProperty('--c', opts.color));
 
     function updateScore() {
@@ -412,6 +414,8 @@
       if (window.speechSynthesis) speechSynthesis.cancel();
       replay(els[i]);
       root.querySelector('#sCount').textContent = (i + 1) + ' / ' + els.length;
+      root.querySelector('#fsCount').textContent = (i + 1) + ' / ' + els.length;
+      root.querySelector('#fsPrev').disabled = i === 0; root.querySelector('#fsNext').disabled = i === els.length - 1;
       root.querySelector('#sBar').style.width = ((i + 1) / els.length * 100) + '%';
       root.querySelector('#sPrev').disabled = i === 0;
       root.querySelector('#sNext').disabled = i === els.length - 1;
@@ -419,10 +423,27 @@
     }
     root.querySelector('#sPrev').onclick = () => show(i - 1);
     root.querySelector('#sNext').onclick = () => show(i + 1);
-    root.querySelector('#sFull').onclick = () => {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+    const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || stage.classList.contains('fs-fake');
+    const fsSync = () => { const on = fsOn(); stage.classList.toggle('fs-on', on); document.body.classList.toggle('fs-fake-lock', stage.classList.contains('fs-fake'));
+      const b = root.querySelector('#sFull'); if (b) { b.textContent = on ? '✕' : '⛶'; b.title = on ? 'Вийти з повноекранного режиму' : 'На весь екран'; } };
+    const fsExitNow = () => {
+      if (stage.classList.contains('fs-fake')) stage.classList.remove('fs-fake');
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+      setTimeout(fsSync, 50);
     };
+    const fsEnterNow = () => {
+      if (stage.requestFullscreen) stage.requestFullscreen().catch(() => { stage.classList.add('fs-fake'); fsSync(); });
+      else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+      else stage.classList.add('fs-fake'); /* iPhone: «псевдо-повний екран» на всю сторінку */
+      setTimeout(fsSync, 80); stage.focus({ preventScroll: true });
+    };
+    root.querySelector('#sFull').onclick = () => (fsOn() ? fsExitNow() : fsEnterNow());
+    root.querySelector('#fsExit').onclick = e => { e.stopPropagation(); fsExitNow(); };
+    root.querySelector('#fsPrev').onclick = e => { e.stopPropagation(); show(i - 1); };
+    root.querySelector('#fsNext').onclick = e => { e.stopPropagation(); show(i + 1); };
+    const fsChange = () => fsSync();
+    document.addEventListener('fullscreenchange', fsChange); document.addEventListener('webkitfullscreenchange', fsChange);
     function replay(el) { if (!el || !el.classList.contains('t-slide')) return; el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim'); }
     function speak(el) {
       if (!window.speechSynthesis) return;
@@ -446,6 +467,7 @@
       }
     });
     function key(e) {
+      if (e.key === 'Escape' && stage.classList.contains('fs-fake')) { fsExitNow(); return; }
       if (e.target.closest && e.target.closest('input, textarea, button')) { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' || e.target.matches('input, textarea')) return; }
       if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
       if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
@@ -458,7 +480,9 @@
       if (Math.abs(dx) > 60) show(i + (dx < 0 ? 1 : -1));
     });
     show(0);
-    return { destroy() { if (window.speechSynthesis) speechSynthesis.cancel(); document.removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
+    return { destroy() { if (window.speechSynthesis) speechSynthesis.cancel(); document.removeEventListener('keydown', key);
+      document.removeEventListener('fullscreenchange', fsChange); document.removeEventListener('webkitfullscreenchange', fsChange); document.body.classList.remove('fs-fake-lock');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
   }
 
   /* Доповнення уроків: файли data/courses/<курс>/xN.js додають слайди в наявні уроки.

@@ -833,3 +833,19 @@ html:fullscreen { background: var(--bg, #F6F7FB); }
 .pnav-up { position: fixed; right: 18px; bottom: 84px; z-index: 900; border: 0; border-radius: 999px; padding: 10px 14px; background: var(--brand, #4F46E5); color: #fff; font: 800 14px/1 inherit; font-family: inherit; box-shadow: 0 8px 20px rgba(79,70,229,.35); cursor: pointer; }
 .pnav-up[hidden] { display: none; }
 @media (max-width: 600px) { .pnav-p { min-width: 36px; height: 32px; } }
+
+/* ---- презентація: керування в повноекранному режимі ---- */
+.fs-bar { display: none; }
+.slide-stage.fs-on .fs-bar { display: flex; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50; gap: 6px; align-items: center; background: rgba(15,23,42,.72); backdrop-filter: blur(6px); padding: 6px; border-radius: 999px; opacity: .55; transition: opacity .2s; }
+.slide-stage.fs-on .fs-bar:hover, .slide-stage.fs-on .fs-bar:focus-within { opacity: 1; }
+.fs-b { border: 0; border-radius: 999px; background: rgba(255,255,255,.15); color: #fff; font: 800 14px/1 inherit; font-family: inherit; padding: 9px 13px; cursor: pointer; }
+.fs-b:hover { background: rgba(255,255,255,.3); }
+.fs-b:disabled { opacity: .35; cursor: default; }
+.fs-exit { background: #DC2626; }
+.fs-exit:hover { background: #B91C1C; }
+.fs-n { color: #fff; font-weight: 800; font-size: 13px; padding: 0 4px; min-width: 52px; text-align: center; }
+/* iPhone та браузери без Fullscreen API */
+.slide-stage.fs-fake { position: fixed !important; inset: 0; z-index: 9990; border-radius: 0; aspect-ratio: auto; max-width: none; margin: 0; }
+.slide-stage.fs-fake .slide { font-size: clamp(15px, 2.3vw, 36px); }
+body.fs-fake-lock { overflow: hidden; }
+@media (max-width: 600px) { .slide-stage.fs-on .fs-bar { top: 8px; left: 8px; right: 8px; transform: none; justify-content: space-between; opacity: .85; } .fs-exit { font-size: 12.5px; padding: 9px 11px; } }
