@@ -877,6 +877,24 @@
     };
     setTimeout(tick, 60);
   }
+  /* швидкий перехід до параграфа на сторінці предмета */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-go]'); if (!b || !$app.contains(b)) return;
+    const el = document.getElementById(b.dataset.go); if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - (b.classList.contains('pnav-sec') ? 90 : window.innerHeight / 2 - el.offsetHeight / 2);
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    if (!b.classList.contains('pnav-sec')) { el.classList.remove('les-flash'); void el.offsetWidth; el.classList.add('les-flash'); setTimeout(() => el.classList.remove('les-flash'), 2200); }
+  });
+  /* кнопка «до навігації» з'являється, коли навігацію прокручено */
+  window.addEventListener('scroll', () => {
+    const nav = document.getElementById('pnav'); let up = document.getElementById('pnavUp');
+    if (!nav) { if (up) up.hidden = true; return; }
+    if (!up) { up = document.createElement('button'); up.id = 'pnavUp'; up.type = 'button'; up.className = 'pnav-up'; up.title = 'До швидкого переходу'; up.textContent = '§ ↑';
+      up.onclick = () => { const n = document.getElementById('pnav'); if (n) window.scrollTo({ top: Math.max(0, n.getBoundingClientRect().top + window.scrollY - 90), behavior: 'smooth' }); };
+      document.body.appendChild(up); }
+    up.hidden = nav.getBoundingClientRect().bottom > 0 || document.body.classList.contains('exam-mode');
+  }, { passive: true });
+  window.addEventListener('hashchange', () => { const up = document.getElementById('pnavUp'); if (up) up.hidden = true; });
   async function route() {
     const hash = location.hash || '#/';
     if (!skipGuard && view && view.active) {
@@ -1078,9 +1096,12 @@
           ${nextT ? `<a class="btn light sm" style="margin-top:12px" href="${nextT.href}">Наступний: ${esc(nextT.short)} →</a>` : '<p style="margin-top:8px">🎉 Усі тести виконано!</p>'}` : `<p style="font-size:14px">${lessons.length} ${plural(lessons.length, 'урок', 'уроки', 'уроків')} · ${course.sections.length} ${plural(course.sections.length, 'розділ', 'розділи', 'розділів')}</p>`}
         </div><div class="big-ico">${meta.icon}</div>
       </div>
+      <nav class="card pnav" id="pnav" aria-label="Швидкий перехід до параграфа"><div class="pnav-h">🧭 Швидкий перехід до параграфа</div>
+        ${course.sections.map(s => `<div class="pnav-row"><button type="button" class="pnav-sec" data-go="sec-${s.n}" style="--sc:${s.color || meta.color}" title="${esc(s.title)}">${s.n}</button><div class="pnav-chips">${s.lessons.map(l => `<button type="button" class="pnav-p ${user.role === 'student' && isDone(l.id) ? 'done' : ''}" data-go="les-${l.id}" title="§${l.n}. ${esc(l.title)}">§${l.n}</button>`).join('')}<button type="button" class="pnav-p pnav-t ${user.role === 'student' && isDone('section-' + s.n) ? 'done' : ''}" data-go="sum-${s.n}" title="Підсумковий тест за розділ ${s.n}">🏁</button></div></div>`).join('')}
+      </nav>
       ${hasUnits(id) ? unitsCard(id, results) : ''}${hasKr(id) ? krCard(id, results) : ''}${simsCount(sims) ? simsCard(id, sims) : ''}${labs.length ? labsCard(id, labs) : ''}${drillCard(id, course)}
       ${course.sections.map(s => `
-        <section class="section-block">
+        <section class="section-block" id="sec-${s.n}">
           <div class="section-head"><span class="sn" style="--sc:${s.color || meta.color}">${s.n}</span><h2>${esc(s.title)}</h2><span class="tag">${s.lessons.length} ${plural(s.lessons.length, 'урок', 'уроки', 'уроків')}</span></div>
           ${labs.filter(x => x.sec === s.n).map(x => `<a class="card sim-row lab-row" id="les-lab-${x.n}" href="#/lab/${id}/${x.n}"><span class="sim-row-i">🔬</span><span><b>Лабораторна робота № ${x.n}: ${esc(x.title)}</b><small>Віртуальний дослід за підручником · до § ${lessonNo(id, x.lesson) || ''} · вимірювання, таблиця, висновок</small></span><span class="btn brand sm">Виконати</span></a>`).join('')}
           ${(sims[s.n] || []).map((x, i) => `<a class="card sim-row" id="les-sim-${s.n}-${i}" href="#/sim/${id}/${s.n}/${i}"><span class="sim-row-i">🧪</span><span><b>Симуляція: ${esc(x.title)}</b><small>Інтерактивна модель до теми розділу · з завданнями</small></span><span class="btn brand sm">Відкрити</span></a>`).join('')}
@@ -1100,7 +1121,7 @@
                   ${user.role === 'student' && bm['mark:' + l.id] && bm['mark:' + l.id].best != null ? `<span class="grade ${gradeClass(bm['mark:' + l.id].best)}" title="Оцінка за урок від учителя">✍️ ${bm['mark:' + l.id].best}</span>` : ''}
                 </div>
               </div>`).join('')}
-            <div class="card lesson-row summary-row" data-sec="${s.n}">
+            <div class="card lesson-row summary-row" data-sec="${s.n}" id="sum-${s.n}">
               <span class="pnum blank"></span><span class="ln">🏁</span>
               <div><h3>Підсумковий тест за розділ ${s.n}</h3><div class="meta">${C.sectionQuestions} питань · ${Math.round(C.sectionQuestions * C.secondsPerQuestion / 60)} хв ${status('section-' + s.n)}</div></div>
               <div class="lesson-actions">${testBtn('section-' + s.n, `#/test/${id}/section/${s.n}`, 'Почати', 'brand')}${user.role === 'student' ? g('section-' + s.n) : ''}</div>

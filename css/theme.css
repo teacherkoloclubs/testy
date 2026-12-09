@@ -818,3 +818,18 @@ html:fullscreen { background: var(--bg, #F6F7FB); }
 /* ---- підсвічування параграфа, до якого повернулися ---- */
 .les-flash { animation: lesFlash 2.2s ease; position: relative; z-index: 1; }
 @keyframes lesFlash { 0%, 55% { box-shadow: 0 0 0 4px #FACC15, 0 10px 30px rgba(250,204,21,.35); } 100% { box-shadow: none; } }
+
+/* ---- швидкий перехід до параграфа ---- */
+.pnav { padding: 14px 16px; margin: 0 0 16px; }
+.pnav-h { font-weight: 800; font-size: 14px; color: #475569; margin-bottom: 8px; }
+.pnav-row { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; }
+.pnav-row + .pnav-row { border-top: 1px dashed #E2E8F0; }
+.pnav-sec { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 0; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; background: var(--sc, #4F46E5); font-family: inherit; }
+.pnav-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pnav-p { min-width: 40px; height: 30px; padding: 0 8px; border-radius: 9px; border: 1px solid #E2E8F0; background: #fff; font: 800 13px/1 inherit; font-family: inherit; color: #4338CA; cursor: pointer; transition: background .15s, transform .1s; }
+.pnav-p:hover { background: #EEF2FF; border-color: #C7D2FE; transform: translateY(-1px); }
+.pnav-p.done { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+.pnav-t { color: #64748B; }
+.pnav-up { position: fixed; right: 18px; bottom: 84px; z-index: 900; border: 0; border-radius: 999px; padding: 10px 14px; background: var(--brand, #4F46E5); color: #fff; font: 800 14px/1 inherit; font-family: inherit; box-shadow: 0 8px 20px rgba(79,70,229,.35); cursor: pointer; }
+.pnav-up[hidden] { display: none; }
+@media (max-width: 600px) { .pnav-p { min-width: 36px; height: 32px; } }
