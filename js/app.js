@@ -34,7 +34,7 @@
   function loadScript(src) {
     if (scripts[src]) return scripts[src];
     scripts[src] = new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = src; s.onload = res;
+      const s = document.createElement('script'); s.src = src + (window.APP_VERSION && !/^https?:/.test(src) ? (src.includes('?') ? '&' : '?') + 'v=' + window.APP_VERSION : ''); s.onload = res;
       s.onerror = () => { delete scripts[src]; rej(new Error('Не вдалося завантажити ' + src)); };
       document.head.appendChild(s);
     });
