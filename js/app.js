@@ -1163,6 +1163,7 @@
       color: meta.color,
       testHref: `#/test/${id}/lesson/${lid}`,
       journalHref: canJournal(id) ? journalHref(id, lid) : '',
+      onJournal: canJournal(id) ? () => journalPopup(id, lid) : null,
       crumbs: `<a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span><span>${esc(lesson.section.title)}</span>`,
       source: sourceNote(course, lesson.pages),
       sourceText: bookLine(course) + (lesson.pages ? ', ' + esc(pg(lesson.pages)) : '')
@@ -2683,6 +2684,65 @@
   /* посилання на журнал класу з оцінками за урок для параграфа */
   const journalHref = (course, lid) => `#/teacher/results/journal/${subjInfo(course).cls}/${course}/${lid}`;
   const canJournal = course => isStaff() && canCourse(course) && !!subjInfo(course).cls;
+  /* ---- швидкий журнал параграфа: спливаюче вікно з презентації ----
+     Лише учні класу й колонки поточного параграфа: тест, оцінка за урок (можна поставити), середній. */
+  async function journalPopup(cid, lid) {
+    const meta = subjInfo(cid); const cls = meta.cls;
+    const course = await loadCourse(cid);
+    const l = course.sections.flatMap(x => x.lessons).find(x => x.id === lid); if (!l) return;
+    const n = lessonNo(cid, lid); const pn = n != null ? '§' + n : 'У' + l.n;
+    const MKid = 'mark:' + lid;
+    let students = [], results = [], note = '', open = null;
+    const load = async () => {
+      const [st, rs, jn] = await Promise.all([Store.listStudents(), Store.courseResults(cid), Store.getJNotes ? Store.getJNotes(cls, cid).catch(() => ({})) : {}]);
+      students = st.filter(x => x.cls === cls).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+      results = rs; note = (jn || {})[lid] || '';
+    };
+    const rowData = st => { const mine = results.filter(r => r.uid === st.uid); const bm = bestMap(mine);
+      const t = bm[lid] && bm[lid].best != null ? bm[lid].best : null, m = bm[MKid] && bm[MKid].best != null ? bm[MKid].best : null;
+      return { t, m, a: avg([t, m].filter(v => v != null)), old: mine.filter(r => r.testId === MKid) }; };
+    const chip = v => v != null ? `<b class="cell ${gradeClass(v)}">${v}</b>` : '<span class="jp-dot">·</span>';
+    const body = () => {
+      const rows = students.map(st => { const d = rowData(st);
+        return `<tr data-u="${st.uid}"><td class="jp-nm">${esc(st.name)}</td><td class="c">${chip(d.t)}</td>
+          <td class="c"><button type="button" class="jp-mk ${d.m != null ? gradeClass(d.m) : ''}" data-pick="${st.uid}" title="Поставити / змінити оцінку за урок">${d.m != null ? d.m : '+'}</button></td><td class="c jp-avg">${d.a ?? '·'}</td></tr>`
+          + (open === st.uid ? `<tr class="jp-pick"><td colspan="4"><div class="jp-grades">${Array.from({ length: 12 }, (_, i) => i + 1).map(v => `<button type="button" class="cell ${gradeClass(v)} ${v === d.m ? 'on' : ''}" data-set="${v}">${v}</button>`).join('')}${d.m != null ? '<button type="button" class="jp-del" data-set="">🗑</button>' : ''}</div></td></tr>` : ''); }).join('');
+      const marked = students.filter(st => rowData(st).m != null).length;
+      return `<div class="jp-head"><div><h2>📒 ${esc(pn)}. ${esc(l.title)}</h2><p class="muted">${esc(meta.name)} · ${cls} клас · оцінок за урок: <b>${marked}</b> з ${students.length}</p></div></div>
+        <div class="jp-note"><span>${esc(pn)}</span><textarea class="j-note" id="jpNote" rows="1" maxlength="500" placeholder="коментар…">${esc(note)}</textarea></div>
+        ${students.length ? `<div class="jp-wrap"><table class="tbl jp-tbl"><thead><tr><th>Учень</th><th class="c" title="Найкраща зарахована оцінка за тест">Т</th><th class="c" title="Оцінка за урок">У</th><th class="c" title="Середній за параграф">Сер</th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : '<div class="card empty"><span class="e">👥</span>У класі ще немає учнів</div>'}
+        <div class="form-error" id="jpErr"></div>
+        <div class="m-actions"><a class="btn light" href="${journalHref(cid, lid)}" data-close>Повний журнал →</a><button class="btn brand" data-close>Готово</button></div>`;
+    };
+    modal('<div class="loader"><span></span></div>', async (box, close) => {
+      try { await load(); } catch (e) { box.innerHTML = `<p class="form-error">${esc(e.message)}</p><div class="m-actions"><button class="btn light" data-close>Закрити</button></div>`; box.querySelectorAll('[data-close]').forEach(x => x.onclick = close); return; }
+      const draw = () => {
+        const wrap = box.querySelector('.jp-wrap'); const sc = wrap ? wrap.scrollTop : 0;
+        box.innerHTML = body();
+        const w2 = box.querySelector('.jp-wrap'); if (w2) w2.scrollTop = sc;
+        box.querySelectorAll('[data-close]').forEach(x => x.onclick = () => close());
+        box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { open = open === b.dataset.pick ? null : b.dataset.pick; draw(); });
+        box.querySelectorAll('[data-set]').forEach(b => b.onclick = async () => {
+          const st = students.find(x => x.uid === open); if (!st) return;
+          const v = b.dataset.set === '' ? null : +b.dataset.set; const d = rowData(st);
+          box.querySelectorAll('[data-set]').forEach(x => x.disabled = true);
+          try {
+            for (const r of d.old) await Store.deleteResult(r.id);
+            if (v != null) await Store.saveManualResult({ uid: st.uid, name: st.name, cls: st.cls, course: cid, testId: MKid, kind: 'mark', title: 'Оцінка за урок: ' + pn + '. ' + l.title, score: v, full: 0, total: 0, durationSec: 0, leaves: 0 });
+            RS = null; results = await Store.courseResults(cid); open = null; draw();
+            toast(v != null ? `${st.name}: ${v}` : 'Оцінку прибрано');
+          } catch (e) { const er = box.querySelector('#jpErr'); if (er) er.textContent = e.message || String(e); box.querySelectorAll('[data-set]').forEach(x => x.disabled = false); }
+        });
+        const t = box.querySelector('#jpNote');
+        if (t) { const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }; fit(); let tm = null;
+          const save = async () => { clearTimeout(tm); const v = t.value.trim(); if (v === note.trim()) return; note = v;
+            try { await Store.saveJNote(cls, cid, lid, v); t.classList.add('saved'); setTimeout(() => t.classList.remove('saved'), 900); } catch (e) { toast('Коментар не збережено: ' + e.message); } };
+          t.oninput = () => { fit(); clearTimeout(tm); tm = setTimeout(save, 900); }; t.onblur = save; }
+      };
+      draw();
+    }, { wide: true });
+  }
   /* повторний показ журналу без втрати місця: вертикальна прокрутка сторінки й горизонтальна — таблиці */
   async function journalKeep(...args) {
     const y = window.scrollY, w = $app.querySelector('.j-wrap, .table-wrap'), x = w ? w.scrollLeft : 0;
