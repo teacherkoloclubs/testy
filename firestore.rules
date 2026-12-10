@@ -54,6 +54,11 @@ service cloud.firestore {
         || (signedIn() && request.auth.uid == uid && resource.data.role == 'teacher' && resource.data.get('pending', false) == true);
     }
 
+    // Власні коментарі вчителя до параграфів у журналі: документ належить лише своєму автору
+    match /jnotes/{id} {
+      allow read, write: if (isTeacher() || isAdmin()) && id.matches(request.auth.uid + '_.*');
+    }
+
     // Налаштування сайту (список класів і предметів): читають усі, хто увійшов; змінює адміністратор
     match /config/{doc} {
       allow read: if signedIn();

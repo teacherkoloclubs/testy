@@ -274,6 +274,16 @@
         for (let i = 0; i < ids.length; i += 400) { const batch = db.batch(); ids.slice(i, i + 400).forEach(id => batch.delete(db.collection('messages').doc(id))); await batch.commit(); }
       },
       /* розклад уроків, імпортований зі «Шкільного розкладу» (без ПІБ учнів) */
+      /* власні коментарі вчителя до параграфів у журналі: jnotes/{uid}_{cls}_{course} → { notes: {lid: текст} } */
+      async getJNotes(cls, course) {
+        const u = auth.currentUser; if (!u) return {};
+        const d = await db.collection('jnotes').doc(u.uid + '_' + cls + '_' + course).get();
+        return d.exists ? (d.data().notes || {}) : {};
+      },
+      async saveJNote(cls, course, lid, text) {
+        const u = auth.currentUser; if (!u) throw new Error('Потрібно увійти');
+        await db.collection('jnotes').doc(u.uid + '_' + cls + '_' + course).set({ uid: u.uid, cls: +cls, course, notes: { [lid]: text }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      },
       async getSchedule() {
         const d = await db.collection('config').doc('schedule').get();
         return d.exists ? d.data() : null;

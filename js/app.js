@@ -702,6 +702,7 @@
         '<b>🎞 Презентація</b> — показуйте на уроці з проєктора; анімовані слайди з теорією та вправами.',
         '<b>📒 Конспект уроку</b> — стислий зміст параграфа зі схемами, опорною схемою й формулами; можна роздрукувати для учнів.',
         '<b>📒 Журнал</b> біля параграфа відкриває журнал класу саме на цьому параграфі: кнопка <b>✍️ Виставити оцінки класу</b> дає поставити оцінки за урок усім учням одразу.',
+        'У журналі за розділом біля кожного номера параграфа є поле <b>«коментар…»</b> для власних нотаток — воно зберігається автоматично, його бачите лише ви.',
         '<b>🧪 Симуляції</b> й <b>🔬 лабораторні роботи</b> — демонструйте на уроці або давайте учням для самостійної роботи.',
         '<b>📝 Тест</b> — учні проходять його на уроці чи вдома; ви можете переглянути тест заздалегідь.'],
         ['Дати уроків з’являються автоматично, якщо адміністратор завантажив розклад.']),
@@ -2539,6 +2540,7 @@
     const c = el.cloneNode(true);
     c.querySelectorAll('a,button').forEach(x => { const sp = document.createElement('span'); sp.className = x.className; sp.textContent = x.textContent === '＋' ? '' : x.textContent; x.replaceWith(sp); });
     c.querySelectorAll('.j-print-only').forEach(x => x.remove());
+    c.querySelectorAll('textarea').forEach(x => { const sp = document.createElement('span'); sp.className = 'j-note-p'; sp.textContent = x.value || x.textContent || ''; x.replaceWith(sp); });
     return `<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 ${landscape ? 'landscape' : 'portrait'};margin:10mm}${PRINT_CSS}</style></head>
       <body><h1>${esc(title)}</h1><p class="meta">Сформовано ${new Date().toLocaleDateString('uk-UA')} · ${landscape ? 'альбомна' : 'книжкова'} орієнтація</p>${c.innerHTML}</body></html>`;
   }
@@ -2705,7 +2707,9 @@
     bind();
     if (!subj || !subj.ready) { $app.innerHTML = head + `<div class="card empty"><span class="e">⏳</span>Для цього класу ще немає наповнених предметів</div>`; bind(); return; }
 
-    const [course, students, results] = await Promise.all([loadCourse(subj.id), Store.listStudents(), Store.courseResults(subj.id)]);
+    const [course, students, results, JN] = await Promise.all([loadCourse(subj.id), Store.listStudents(), Store.courseResults(subj.id),
+      (Store.getJNotes ? Store.getJNotes(cls, subj.id).catch(() => ({})) : Promise.resolve({}))]);
+    const jnotes = JN || {};
     const list = students.filter(s => s.cls === cls).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
     const lessons = course.sections.flatMap(s => s.lessons);
     /* номер параграфа за підручником (з індексу уроків); якщо його немає — порядковий номер уроку */
@@ -2766,7 +2770,7 @@
           <td class="c">${cell(r.bm.final)}</td></tr>`).join('')}</tbody></table>`
         : (() => { const sec = course.sections.find(x => 'sec' + x.n === jv);
           return `<div class="j-sec-title">${esc(subj.name)} · ${cls} клас · Розділ ${sec.n}. ${esc(sec.title)}</div><table class="tbl tbl-compact j-sec-tbl j-mk-tbl">
-          <thead><tr><th class="sticky-col" rowspan="2">Учень</th>${sec.lessons.map(l => `<th class="c j-ph ${focusL && l.id === focusL.id ? 'j-focus' : ''}" colspan="3" title="${esc(pn(l) + '. ' + l.title)}" ${focusL && l.id === focusL.id ? 'id="jFocus"' : ''}>${esc(pn(l))}</th>`).join('')}<th class="c th-sum" rowspan="2" title="Підсумковий тест за розділ ${sec.n}">Підс.</th><th class="c" rowspan="2" title="Середній бал за параграфи розділу">Сер.</th></tr>
+          <thead><tr><th class="sticky-col" rowspan="2">Учень</th>${sec.lessons.map(l => `<th class="c j-ph ${focusL && l.id === focusL.id ? 'j-focus' : ''}" colspan="3" ${focusL && l.id === focusL.id ? 'id="jFocus"' : ''}><div class="j-phw"><span class="j-pn" title="${esc(pn(l) + '. ' + l.title)}">${esc(pn(l))}</span><textarea class="j-note" data-jn="${l.id}" rows="1" maxlength="500" placeholder="коментар…" title="Власний коментар до ${esc(pn(l))} (бачите лише ви)">${esc(jnotes[l.id] || '')}</textarea></div></th>`).join('')}<th class="c th-sum" rowspan="2" title="Підсумковий тест за розділ ${sec.n}">Підс.</th><th class="c" rowspan="2" title="Середній бал за параграфи розділу">Сер.</th></tr>
           <tr>${sec.lessons.map(() => `<th class="c j-sub" title="Оцінка за тест">т</th><th class="c j-sub" title="Оцінка за урок">у</th><th class="c j-sub j-avg" title="Середній за параграф">сер</th>`).join('')}</tr></thead>
           <tbody>${rowsData.map(r => { const sb = sec.lessons.map(l => pAvg(r.bm, l)).filter(v => v != null);
             return `<tr><td class="sticky-col nm"><a href="javascript:void(0)" data-st="${r.s.uid}">${esc(r.s.name)}</a></td>${sec.lessons.map(l => { const pa = pAvg(r.bm, l);
@@ -2803,6 +2807,18 @@
         box.querySelectorAll('.mk-v').forEach(x => x.onclick = () => done(+x.dataset.v));
         const del = box.querySelector('#mkDel'); if (del) del.onclick = () => done(null);
       });
+    });
+    /* власні коментарі вчителя до параграфів (зберігаються автоматично) */
+    const jnFit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+    $app.querySelectorAll('.j-note').forEach(t => {
+      jnFit(t); let tm = null, last = t.value;
+      const save = async () => { clearTimeout(tm); const v = t.value.trim(); if (v === last.trim()) return; last = t.value;
+        t.classList.add('saving');
+        try { await Store.saveJNote(cls, subj.id, t.dataset.jn, v); jnotes[t.dataset.jn] = v; t.classList.remove('saving'); t.classList.add('saved'); setTimeout(() => t.classList.remove('saved'), 900); }
+        catch (e) { t.classList.remove('saving'); toast('Коментар не збережено: ' + e.message); } };
+      t.addEventListener('input', () => { t.textContent = t.value; jnFit(t); clearTimeout(tm); tm = setTimeout(save, 900); });
+      t.addEventListener('blur', save);
+      t.addEventListener('keydown', e => { if (e.key === 'Escape') t.blur(); });
     });
     /* оцінки за урок усьому класу одразу */
     const bulk = $app.querySelector('#jBulk');
