@@ -375,7 +375,7 @@
       <div class="crumbs">${opts.crumbs || ''}</div>
       <div class="page-head"><div><h1 style="font-size:clamp(22px,3vw,30px)">${esc(lesson.emoji || '')} ${esc(lesson.title)}</h1>
         <p>Презентація · ${slides.length} слайдів${ixCount ? ` · ${ixCount} інтерактивних завдань` : ''}${lesson.pages ? ' · підручник, ' + esc(/^\d/.test(lesson.pages) ? 'с. ' + lesson.pages : lesson.pages) : ''}</p></div>
-        <div class="head-right">${ixCount ? `<span class="ix-score" id="ixScore" title="Інтерактивні завдання, виконані з першої спроби">⭐ 0 / ${ixCount}</span>` : ''}<a class="btn brand" href="${opts.testHref}">📝 Пройти тест</a></div></div>
+        <div class="head-right">${ixCount ? `<span class="ix-score" id="ixScore" title="Інтерактивні завдання, виконані з першої спроби">⭐ 0 / ${ixCount}</span>` : ''}${opts.journalHref ? `<a class="btn light j-btn" href="${opts.journalHref}" title="Журнал класу: оцінки за урок з цього параграфа">📒 Журнал</a>` : ''}<a class="btn brand" href="${opts.testHref}">📝 Пройти тест</a></div></div>
       <div class="slides-shell">
         <div class="slide-stage" id="stage" style="--c:${opts.color}" tabindex="0">${slides.map((s, n) => slideHtml(s, lesson, n)).join('')}</div>
         <div class="slide-ctrl">

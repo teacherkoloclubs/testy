@@ -1162,6 +1162,7 @@
     view = Slides.run($app, lesson, {
       color: meta.color,
       testHref: `#/test/${id}/lesson/${lid}`,
+      journalHref: canJournal(id) ? journalHref(id, lid) : '',
       crumbs: `<a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span><span>${esc(lesson.section.title)}</span>`,
       source: sourceNote(course, lesson.pages),
       sourceText: bookLine(course) + (lesson.pages ? ', ' + esc(pg(lesson.pages)) : '')
@@ -2682,6 +2683,15 @@
   /* посилання на журнал класу з оцінками за урок для параграфа */
   const journalHref = (course, lid) => `#/teacher/results/journal/${subjInfo(course).cls}/${course}/${lid}`;
   const canJournal = course => isStaff() && canCourse(course) && !!subjInfo(course).cls;
+  /* повторний показ журналу без втрати місця: вертикальна прокрутка сторінки й горизонтальна — таблиці */
+  async function journalKeep(...args) {
+    const y = window.scrollY, w = $app.querySelector('.j-wrap, .table-wrap'), x = w ? w.scrollLeft : 0;
+    $app.style.minHeight = $app.offsetHeight + 'px'; /* щоб сторінка не «стрибала» під час оновлення */
+    try { await renderJournal(...args); } finally {
+      const w2 = $app.querySelector('.j-wrap, .table-wrap'); if (w2) w2.scrollLeft = x;
+      window.scrollTo(0, y); $app.style.minHeight = '';
+    }
+  }
   async function renderJournal(clsArg, courseArg, tabsHtml, lidArg) {
     const classes = myClasses().filter(c => visibleSubjects(c).length || isAdmin());
     const ready = classes.flatMap(k => visibleSubjects(k).filter(s => s.ready).map(s => ({ cls: k.cls, s })));
@@ -2801,7 +2811,7 @@
           try {
             for (const r of old) await Store.deleteResult(r.id);
             if (v != null) await Store.saveManualResult({ uid, name: s.name, cls: s.cls, course: subj.id, testId: 'mark:' + lid, kind: 'mark', title: 'Оцінка за урок: ' + pn(l) + '. ' + l.title, score: v, full: 0, total: 0, durationSec: 0, leaves: 0 });
-            RS = null; close(); toast(v != null ? 'Оцінку ' + v + ' збережено' : 'Оцінку прибрано'); renderJournal(clsArg, courseArg, tabsHtml, lidArg);
+            RS = null; close(); toast(v != null ? 'Оцінку ' + v + ' збережено' : 'Оцінку прибрано'); journalKeep(clsArg, courseArg, tabsHtml, lidArg);
           } catch (e) { box.querySelector('#mkErr').textContent = e.message || String(e); }
         };
         box.querySelectorAll('.mk-v').forEach(x => x.onclick = () => done(+x.dataset.v));
@@ -2846,7 +2856,7 @@
               for (const r of (byUser[s.uid] || []).filter(r => r.testId === 'mark:' + l.id)) await Store.deleteResult(r.id);
               if (val[s.uid] != null) await Store.saveManualResult({ uid: s.uid, name: s.name, cls: s.cls, course: subj.id, testId: 'mark:' + l.id, kind: 'mark', title: 'Оцінка за урок: ' + pn(l) + '. ' + l.title, score: val[s.uid], full: 0, total: 0, durationSec: 0, leaves: 0 });
             }
-            RS = null; close(); toast('✅ Збережено оцінок: ' + changed.length); renderJournal(clsArg, courseArg, tabsHtml, lidArg);
+            RS = null; close(); toast('✅ Збережено оцінок: ' + changed.length); journalKeep(clsArg, courseArg, tabsHtml, lidArg);
           } catch (e) { ev.target.disabled = false; ev.target.textContent = '💾 Зберегти'; box.querySelector('#jbErr').textContent = e.message || String(e); }
         };
       }, { wide: true });
