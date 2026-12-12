@@ -227,7 +227,7 @@ window.CertsModule = function (ctx) {
           <div class="card pad"><h3 class="rs-h" style="margin-top:0">II. Характеристика особистісного зростання</h3>
             <div class="cf-gbar"><span class="muted">Усім пунктам:</span>${GROWTH_COLS.map((c, k) => `<button class="btn light sm" data-gall="${k}">${esc(c)}</button>`).join('')}</div>
             <div class="table-wrap"><table class="tbl cf-gtab"><thead><tr><th>Характеристика</th>${GROWTH_COLS.map(c => `<th class="c">${esc(c)}</th>`).join('')}</tr></thead><tbody>
-            ${GROWTH.map((g, r) => `<tr><td>${esc(g)}</td>${GROWTH_COLS.map((c, k) => `<td class="c"><input type="radio" name="gr${r}" data-gr="${r}" value="${k}" ${gr[r] === k ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            ${GROWTH.map((g, r) => `<tr><td>${esc(g)}</td>${GROWTH_COLS.map((c, k) => `<td class="c"><label title="${esc(c)}"><input type="radio" name="gr${r}" data-gr="${r}" value="${k}" ${gr[r] === k ? 'checked' : ''}></label></td>`).join('')}</tr>`).join('')}</tbody></table></div>
             <div class="field"><label>Коментар класного керівника (за потреби)</label><textarea class="input" id="cfGc" rows="2" maxlength="600">${esc(x.gcomment || '')}</textarea></div></div>
           <div class="card pad"><h3 class="rs-h" style="margin-top:0">III. Інформація про навчальний поступ</h3>
             <p class="muted" style="margin-top:0">Коментар учителя до предмета: що вдається, над чим попрацювати.</p>

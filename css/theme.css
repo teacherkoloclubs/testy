@@ -934,3 +934,14 @@ body.fs-fake-lock { overflow: hidden; }
 .cf-slist { padding: 8px; }
 .cf-two > div { min-width: 0; }
 .cf-gtab th.c { min-width: 84px; }
+/* II. Характеристика: усе видно без прокручування */
+.cf-gtab { table-layout: fixed; width: 100%; }
+.cf-gtab th, .cf-gtab td { white-space: normal !important; }
+.cf-gtab th:first-child { width: auto; }
+.cf-gtab th.c { width: 13%; min-width: 0 !important; font-size: 10.5px; line-height: 1.25; text-transform: none; letter-spacing: 0; vertical-align: bottom; padding: 8px 4px; }
+.cf-gtab td { font-size: 13px; line-height: 1.3; padding: 8px 10px; }
+.cf-gtab td.c { padding: 0; text-align: center; }
+.cf-gtab td.c label { display: flex; align-items: center; justify-content: center; min-height: 40px; cursor: pointer; }
+.cf-gtab td.c label:hover { background: #EEF2FF; }
+.cf-gtab td.c input { width: 18px; height: 18px; cursor: pointer; }
+@media (max-width: 1100px) { .cf-gtab th.c { width: 15%; font-size: 10px; } .cf-gtab td { font-size: 12px; } }
