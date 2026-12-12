@@ -885,3 +885,52 @@ body.fs-fake-lock { overflow: hidden; }
 .jp-mk.g-mid { background: #EAF2FF; color: #1D4ED8; border-color: #BFDBFE; }
 .jp-mk.g-avg { background: #FEF5E3; color: #B45309; border-color: #FDE68A; }
 .jp-mk.g-lo { background: #FDEDED; color: #B91C1C; border-color: #FECACA; }
+
+/* ---- свідоцтва досягнень ---- */
+.cf-bar { flex-wrap: wrap; align-items: center; }
+.cf-stat { font-weight: 700; color: #475569; }
+.cf-save { margin-left: auto; font-weight: 700; font-size: 13px; color: #16A34A; }
+.cf-save.busy { color: #D97706; } .cf-save.err { color: #DC2626; }
+.cf-tabs { margin: 8px 0 14px; }
+.cf-help { background: #F8FAFC; border-left: 4px solid var(--brand, #4F46E5); font-size: 14px; color: #334155; padding: 12px 16px; }
+.cf-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }
+.cf-gwrap { overflow: auto; max-height: 70vh; padding: 0; }
+.cf-grid { font-size: 13px; }
+.cf-grid thead th { position: sticky; top: 0; background: #F8FAFC; z-index: 2; font-size: 11px; line-height: 1.2; min-width: 62px; vertical-align: bottom; }
+.cf-grid th small { display: block; color: #94A3B8; font-weight: 600; }
+.cf-grid .cf-nm { position: sticky; left: 0; background: #fff; z-index: 1; min-width: 180px; font-weight: 700; }
+.cf-grid thead .cf-nm { z-index: 3; background: #F8FAFC; }
+.cf-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3B82F6; margin-left: 4px; vertical-align: middle; }
+.cf-g { width: 54px; height: 32px; text-align: center; border: 1px solid #E2E8F0; border-radius: 8px; font: 800 14px/1 inherit; font-family: inherit; background: #fff; }
+.cf-g:focus { outline: none; border-color: var(--brand, #4F46E5); box-shadow: 0 0 0 3px rgba(79,70,229,.15); }
+.cf-g.auto { color: #2563EB; font-style: italic; background: #EFF6FF; border-style: dashed; }
+.cf-g.bad { border-color: #DC2626; background: #FEF2F2; }
+.cf-note { font-size: 13px; }
+.cf-council { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cf-council .input { width: auto; }
+.input.cf-sm { width: 80px; }
+.cf-st .input { min-width: 0; }
+.cf-st .cf-fio { min-width: 240px; }
+.cf-st .cf-dec { min-width: 260px; font-size: 13px; }
+.cf-two { display: grid; grid-template-columns: 240px 1fr; gap: 14px; align-items: start; }
+.cf-slist { padding: 8px; display: grid; gap: 4px; max-height: 75vh; overflow: auto; position: sticky; top: 80px; }
+.cf-sbtn { text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 8px; font: 700 13px/1.2 inherit; font-family: inherit; cursor: pointer; color: #334155; }
+.cf-sbtn:hover { background: #F1F5F9; } .cf-sbtn.on { background: #EEF2FF; color: #3730A3; }
+.cf-gbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.cf-gtab td, .cf-gtab th { font-size: 13px; } .cf-gtab th.c { font-size: 11px; width: 90px; }
+.cf-nrow { display: grid; grid-template-columns: 200px 1fr; gap: 10px; align-items: start; margin-bottom: 6px; font-weight: 700; font-size: 13px; }
+.cf-nrow textarea { resize: none; overflow: hidden; min-height: 36px; }
+.cf-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.cf-plan .input { min-width: 0; } .cf-pact { white-space: nowrap; }
+.cf-popt { display: grid; gap: 8px; font-size: 14px; } .cf-popt .input { width: auto; display: inline-block; }
+.cf-print { display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px; align-items: start; }
+.cf-steps { padding-left: 20px; line-height: 1.6; } .cf-pbtns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.cf-mini { border-radius: 12px; overflow: hidden; border: 1px solid #E2E8F0; height: 560px; }
+.cf-mini iframe { width: 1200px; height: 1720px; border: 0; transform: scale(.325); transform-origin: 0 0; }
+@media (max-width: 900px) { .cf-two, .cf-print, .cf-form { grid-template-columns: 1fr; } .cf-slist { position: static; max-height: 200px; } }
+.cf-help { margin-bottom: 12px; } #cfBody > .card, .cf-two .card { margin-bottom: 12px; }
+.cf-print { grid-template-columns: minmax(280px, 1fr) 420px; font-size: 14px; }
+.cf-mini { height: 600px; width: 400px; } .cf-mini iframe { transform: scale(.33); }
+.cf-slist { padding: 8px; }
+.cf-two > div { min-width: 0; }
+.cf-gtab th.c { min-width: 84px; }

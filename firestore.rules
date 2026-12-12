@@ -54,6 +54,12 @@ service cloud.firestore {
         || (signedIn() && request.auth.uid == uid && resource.data.role == 'teacher' && resource.data.get('pending', false) == true);
     }
 
+    // Свідоцтва досягнень 5–9 класів: документ {клас}_{навчальний рік}.
+    // Бачать і заповнюють лише вчителі цього класу та адміністратор; учні — не мають доступу.
+    match /certs/{id} {
+      allow read, write: if isAdmin() || teachesClass(int(id.split('_')[0]));
+    }
+
     // Власні коментарі вчителя до параграфів у журналі: документ належить лише своєму автору
     match /jnotes/{id} {
       allow read, write: if (isTeacher() || isAdmin()) && id.matches(request.auth.uid + '_.*');

@@ -168,8 +168,8 @@
     top.hidden = !user;
     if (!user) return;
     const links = isAdmin()
-      ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
-      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
+      ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
+      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().some(k => k.cls >= 5) ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
       : user.role === 'pending' ? []
       : [['#/', 'Мої предмети'], ['#/my', 'Мої результати'], ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']];
     const h = location.hash || '#/';
@@ -721,6 +721,14 @@
         '<b>📄 PDF</b> — завантажити журнал у PDF; <b>🖨 Друк</b> — надрукувати. Орієнтація сторінки (книжкова чи альбомна) обирається автоматично за шириною таблиці.',
         '<b>⬇️ CSV</b> — таблиця для Excel з усіма оцінками.'],
         ['Оцінку за урок учень бачить на сторінці предмета (✍️) та в «Моїх результатах».', 'Натисніть на ім’я учня, щоб переглянути всі його спроби.']),
+      sec('t-certs', '🎓', 'Свідоцтва досягнень (5–9 класи)', 'Заповнення та друк свідоцтв за примірною формою МОН.', [
+        'Відкрийте <b>🎓 Свідоцтва</b>, оберіть клас і навчальний рік. Дані класу бачать і заповнюють усі вчителі цього класу.',
+        '<b>⚙️ Дані класу і предмети</b> — назва закладу, засновник, класний керівник, директор і перелік предметів. Звірте перелік із навчальним планом закладу <b>до</b> внесення оцінок.',
+        '<b>📊 Оцінки</b> — таблиця «учні × предмети» за I семестр, II семестр і річну. Кнопка <b>✨ Підставити з порталу</b> пропонує оцінки (сині) з результатів тестів: середнє тематичних, а якщо їх немає — поточних. <b>Обов’язково звірте з журналом.</b> Кнопка <b>🧮</b> рахує річну як середнє семестрових.',
+        '<b>👥 Учні і рішення педради</b> — допишіть по батькові, оберіть форму здобуття освіти, рішення педради, вкажіть дату й номер протоколу. Позначте <b>«Готово»</b>.',
+        '<b>🌱 Особистісне зростання і коментарі</b> — розділи II–IV (цього року не обов’язкові; порожні поля друкуються для заповнення від руки).',
+        '<b>🖨 Друк</b> — буклет A5 як у 1–2 класах (аркуш A4 з двох боків: прохід 1 — лицьові, прохід 2 — зворотні) або A4 по сторінці. Для PDF оберіть «Зберегти як PDF».'],
+        ['Учні свідоцтв на порталі не бачать. Офіційний документ — підписане паперове свідоцтво.']),
       sec('t-chat', '💬', 'Чат', 'Спілкування з учнями та адміністратором.', [
         'Відкрийте <b>💬 Чат</b>: особисті розмови з учнями згруповано за предметами.',
         '<b>Чат класу</b> — повідомлення для всього класу (оголошення, домашнє завдання).',
@@ -944,6 +952,7 @@
         if (p[1] === 'subjects' && isAdmin()) return renderSubjectsAdmin();
         if (p[1] === 'teachers' && isAdmin()) return await renderTeachers();
         if (p[1] === 'schedule' && isAdmin()) return await renderScheduleAdmin();
+        if (p[1] === 'certs') return await renderCerts(p[2], p[3]);
       }
       $app.innerHTML = `<div class="empty"><span class="e">🧭</span>Сторінку не знайдено. <a href="#/">На головну</a></div>`;
     } catch (e) {
@@ -2684,6 +2693,18 @@
   /* посилання на журнал класу з оцінками за урок для параграфа */
   const journalHref = (course, lid) => `#/teacher/results/journal/${subjInfo(course).cls}/${course}/${lid}`;
   const canJournal = course => isStaff() && canCourse(course) && !!subjInfo(course).cls;
+  /* ---- свідоцтва досягнень 5–9 класів (модуль js/certs.js підвантажується за потреби) ---- */
+  let CERTS = null;
+  async function renderCerts(cls, year) {
+    if (!window.CertsModule) await loadScript('js/certs.js');
+    if (!CERTS) CERTS = window.CertsModule({
+      $app, esc, modal, toast, Store, printHtml, plural,
+      classes: () => myClasses().map(k => ({ cls: k.cls, subjects: (isAdmin() ? k.subjects : visibleSubjects(k)).map(s => ({ id: s.id, name: s.name, ready: s.ready })) }))
+    });
+    await CERTS.render(cls, year);
+  }
+  window.addEventListener('hashchange', () => { if (CERTS) CERTS.flush(); });
+  window.addEventListener('beforeunload', () => { if (CERTS) CERTS.flush(); });
   /* ---- швидкий журнал параграфа: спливаюче вікно з презентації ----
      Лише учні класу й колонки поточного параграфа: тест, оцінка за урок (можна поставити), середній. */
   async function journalPopup(cid, lid) {
