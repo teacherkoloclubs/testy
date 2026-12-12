@@ -949,3 +949,7 @@ body.fs-fake-lock { overflow: hidden; }
 .cf-g:disabled { background: #F1F5F9; color: #94A3B8; cursor: not-allowed; border-style: solid; }
 .cf-gtab input:disabled, .cf-nrow textarea:disabled { cursor: not-allowed; opacity: .6; }
 .tr-home { font-size: 13px; font-weight: 700; color: #92400E; background: #FEF3C7; display: inline-block; padding: 3px 10px; border-radius: 999px; margin: 6px 0 2px; }
+.tr-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; } .tr-tags .tr-home { margin: 0; }
+.tr-home.tr-dir { background: #E0E7FF; color: #3730A3; }
+.chk-line { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0 14px; cursor: pointer; flex-wrap: wrap; }
+.cf-form label small { font-weight: 600; color: #94A3B8; }

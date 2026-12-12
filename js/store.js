@@ -218,6 +218,9 @@
         return qs.docs.map(d => Object.assign({ id: d.id }, d.data()));
       },
       async deleteResult(id) { await db.collection('results').doc(id).delete(); },
+      /* спільні дані закладу для свідоцтв: назва, засновник, керівник закладу, класні керівники {клас: ПІБ} */
+      async getSchool() { const d = await db.collection('config').doc('school').get(); return d.exists ? d.data() : null; },
+      async saveSchool(data) { await db.collection('config').doc('school').set(data, { merge: true }); },
       async getCatalog() {
         const d = await db.collection('config').doc('catalog').get();
         return d.exists ? d.data().classes : null;

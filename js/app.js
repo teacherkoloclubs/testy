@@ -3078,13 +3078,29 @@
     for (const t of teachers) { const fix = !t.pending && healSubjects(t.subjects); if (!fix) continue;
       try { await Store.updateTeacher(t.uid, { subjects: fix }); t.subjects = fix; healed++; } catch (e) { /* немає прав */ } }
     if (healed) toast('Оновлено доступ до нових курсів: ' + healed + ' вч.');
+    /* класні керівники й керівник закладу → config/school (звідти їх бачать свідоцтва всіх учителів) */
+    async function syncSchool() {
+      const act = teachers.filter(t => !t.pending && !t.disabled);
+      const homerooms = {}; act.filter(t => t.homeroom).forEach(t => { homerooms[t.homeroom] = t.name; });
+      const dir = act.find(t => t.director);
+      try {
+        const cur = (await Store.getSchool()) || {};
+        const want = { director: dir ? dir.name : '', homerooms };
+        const clean = o => JSON.stringify(Object.keys(o || {}).filter(k => o[k]).sort().map(k => [k, o[k]]));
+        if (clean(cur.homerooms) !== clean(homerooms) || (cur.director || '') !== want.director) {
+          const old = cur.homerooms || {}; Object.keys(old).forEach(k => { if (!(k in homerooms)) want.homerooms[k] = null; });
+          await Store.saveSchool(want);
+        }
+      } catch (e) { /* немає прав або бази */ }
+    }
+    syncSchool();
     const draw = () => {
       const pending = teachers.filter(t => t.pending), active = teachers.filter(t => !t.pending && !t.disabled), off = teachers.filter(t => !t.pending && t.disabled);
       const by = a => a.slice().sort((x, y) => String(x.name).localeCompare(String(y.name), 'uk'));
       const row = t => `<div class="card teacher-row ${t.disabled ? 'is-off' : ''}">
           <span class="avatar">${esc(initials(t.name))}</span>
           <div class="tr-body"><h3>${esc(t.name)} ${t.disabled ? '<span class="tag">⛔ доступ вимкнено</span>' : ''}</h3><div class="muted tr-mail">${esc(t.email)}</div>
-            ${t.homeroom ? `<div class="tr-home">🏫 Класний керівник <b>${t.homeroom} класу</b></div>` : ''}
+            ${t.director || t.homeroom ? `<div class="tr-tags">${t.director ? '<span class="tr-home tr-dir">🏛 Керівник закладу освіти</span>' : ''}${t.homeroom ? `<span class="tr-home">🏫 Класний керівник <b>${t.homeroom} класу</b></span>` : ''}</div>` : ''}
             <div class="tr-subs">${t.pending ? '<b>Просить:</b> ' + teacherSubjectTags(t.requested) : teacherSubjectTags(t.subjects)}</div>
             ${t.pending && t.note ? `<div class="muted" style="font-size:14px;margin-top:6px">💬 ${esc(t.note)}</div>` : ''}</div>
           <div class="tr-actions">${t.pending
@@ -3167,6 +3183,7 @@
           ${CATALOG.map(k => k.cls).filter((c, i, a) => a.indexOf(c) === i).map(c => { const o = teachers.find(x => x.uid !== t.uid && x.homeroom === c && !x.disabled);
             return `<option value="${c}" ${t.homeroom === c ? 'selected' : ''}>${c} клас${o ? ' (зараз: ' + esc(o.name) + ')' : ''}</option>`; }).join('')}</select>
           <small class="muted">Класний керівник заповнює у свідоцтвах дані класу, рішення педради, характеристику й друкує свідоцтва. Предметники вносять лише оцінки й коментарі своїх предметів.</small></div>
+        <label class="chk-line"><input type="checkbox" id="eTDir" ${t.director ? 'checked' : ''}> 🏛 <b>Керівник закладу освіти</b> (директор) — ім’я підставляється у свідоцтва${(() => { const o = teachers.find(x => x.uid !== t.uid && x.director); return o ? ` <span class="muted">(зараз: ${esc(o.name)})</span>` : ''; })()}</label>
         <div class="field"><label>Предмети${approve ? ' (позначено ті, які просить вчитель)' : ''}</label>${subjectPicker(approve ? t.requested : t.subjects)}</div>
         <div class="form-error" id="eTErr"></div>
         <div class="m-actions"><button class="btn light" data-close>Скасувати</button><button class="btn brand" id="eTGo">${approve ? '✅ Підтвердити' : 'Зберегти'}</button></div>`,
@@ -3175,13 +3192,15 @@
           const data = Object.assign({ name: box.querySelector('#eTName').value.trim() || t.name }, pick);
           if (box.querySelector('#eTSched')) data.schedName = box.querySelector('#eTSched').value;
           const hv = box.querySelector('#eTHome').value; data.homeroom = hv ? +hv : null;
+          data.director = box.querySelector('#eTDir').checked;
           if (approve) data.pending = false, data.disabled = false;
           const b = box.querySelector('#eTGo'); b.disabled = true;
           try {
             /* у класу — один класний керівник: попереднього знімаємо */
             const prev = data.homeroom ? teachers.filter(x => x.uid !== t.uid && x.homeroom === data.homeroom) : [];
             for (const x of prev) { await Store.updateTeacher(x.uid, { homeroom: null }); x.homeroom = null; }
-            await Store.updateTeacher(t.uid, data); Object.assign(t, data); close(); draw();
+            if (data.director) for (const x of teachers.filter(x => x.uid !== t.uid && x.director)) { await Store.updateTeacher(x.uid, { director: false }); x.director = false; }
+            await Store.updateTeacher(t.uid, data); Object.assign(t, data); close(); draw(); syncSchool();
             toast((approve ? 'Вчителя підтверджено' : 'Збережено') + (prev.length ? ' · попереднього класного керівника знято' : '')); }
           catch (e) { box.querySelector('#eTErr').textContent = e.message; b.disabled = false; }
         }, { wide: true });

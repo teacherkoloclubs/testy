@@ -50,10 +50,19 @@ window.CertsModule = function (ctx) {
     d.students = d.students || {};
     S = { cls, year, doc: d, students: st, results: {}, tab: (S && S.cls === cls && S.tab) || 'grades', period: (S && S.period) || 's1', role: ctx.role(cls) };
     /* ім’я класного керівника підставляється автоматично (у форматі бланка: Власне ім’я ПРІЗВИЩЕ) */
-    if (S.role.homeroom && !d.teacher && ctx.homeroomName) {
-      const n = await ctx.homeroomName(cls); if (n) patch('teacher', shortName(n));
-    }
   }
+  /* спільні дані закладу (config/school): назва, засновник, керівник закладу, класні керівники.
+     Значення в самому свідоцтві класу (якщо їх змінили вручну) мають перевагу. */
+  async function loadSchool() { try { S.school = (await Store.getSchool()) || {}; } catch (e) { S.school = {}; } }
+  const eff = k => {
+    const d = S.doc, sc = S.school || {};
+    if (d[k]) return d[k];
+    if (k === 'school') return sc.name || '';
+    if (k === 'founder') return sc.founder || '';
+    if (k === 'director') return sc.director ? shortName(sc.director) : '';
+    if (k === 'teacher') { const h = (sc.homerooms || {})[S.cls]; return h ? shortName(h) : ''; }
+    return '';
+  };
   const shortName = n => { const a = String(n).trim().split(/\s+/); return a.length > 1 ? `${a[1]} ${a[0].toUpperCase()}` : String(n).trim(); };
   /* предметник змінює лише рядки своїх предметів; класний керівник і адміністратор — усе */
   const canRow = i => { const p = S.doc.plan[i]; return S.role.homeroom || !!(p && p.course && S.role.courses.has(p.course)); };
@@ -120,6 +129,7 @@ window.CertsModule = function (ctx) {
     const year = +(yearArg || (S && S.cls === cls && S.year) || curYear());
     $app.innerHTML = `<div class="loader"><span></span></div>`;
     if (!S || S.cls !== cls || S.year !== year) await load(cls, year);
+    await loadSchool();
     await loadResults();
     draw(classes);
   }
@@ -263,11 +273,12 @@ window.CertsModule = function (ctx) {
     body.innerHTML = `
       <div class="card pad"><h3 class="rs-h" style="margin-top:0">Шапка свідоцтва</h3>
         <div class="cf-form">
-          <div class="field"><label>Повне найменування закладу освіти</label><input class="input" data-h="school" value="${esc(d.school || '')}" maxlength="200" placeholder="Андріївська філія Михайло-Коцюбинського ліцею …"></div>
-          <div class="field"><label>Найменування засновника; населений пункт</label><input class="input" data-h="founder" value="${esc(d.founder || '')}" maxlength="200" placeholder="… селищна рада; с. Андріївка"></div>
-          <div class="field"><label>Класний керівник (власне ім’я, ПРІЗВИЩЕ) — підставляється з призначення на сторінці «Вчителі»</label><input class="input" data-h="teacher" value="${esc(d.teacher || '')}" maxlength="80"></div>
-          <div class="field"><label>Керівник закладу освіти (власне ім’я, ПРІЗВИЩЕ)</label><input class="input" data-h="director" value="${esc(d.director || '')}" maxlength="80"></div>
-        </div></div>
+          <div class="field"><label>Повне найменування закладу освіти ${S.role.admin ? '<small>· спільне для всіх класів</small>' : ''}</label><input class="input" data-h="school" value="${esc(eff('school'))}" maxlength="200" placeholder="Андріївська філія Михайло-Коцюбинського ліцею …"></div>
+          <div class="field"><label>Найменування засновника; населений пункт ${S.role.admin ? '<small>· спільне для всіх класів</small>' : ''}</label><input class="input" data-h="founder" value="${esc(eff('founder'))}" maxlength="200" placeholder="… селищна рада; с. Андріївка"></div>
+          <div class="field"><label>Класний керівник <small>· з позначки на сторінці «Вчителі»</small></label><input class="input" data-h="teacher" value="${esc(eff('teacher'))}" maxlength="80" placeholder="не призначено — оберіть на сторінці «Вчителі»"></div>
+          <div class="field"><label>Керівник закладу освіти <small>· з позначки на сторінці «Вчителі»</small></label><input class="input" data-h="director" value="${esc(eff('director'))}" maxlength="80" placeholder="не призначено — оберіть на сторінці «Вчителі»"></div>
+        </div>
+        <p class="muted cf-note">Імена друкуються у форматі бланка: <b>Власне ім’я ПРІЗВИЩЕ</b>. Змінене тут значення діє лише для свідоцтв цього класу; щоб повернути автоматичне — очистіть поле.</p></div>
       <div class="card pad"><h3 class="rs-h" style="margin-top:0">Навчальні предмети ${S.cls} класу (порядок — як у свідоцтві)</h3>
         <p class="muted" style="margin-top:0">Це типовий перелік — звірте його з навчальним планом закладу. Колонка «Курс на порталі» дає змогу підставляти оцінки з тестів порталу.</p>
         <table class="tbl cf-plan"><thead><tr><th>#</th><th>Навчальний предмет / інтегрований курс</th><th>Компонент</th><th>Курс на порталі</th><th></th></tr></thead><tbody>
@@ -278,7 +289,16 @@ window.CertsModule = function (ctx) {
         </tbody></table>
         <div class="m-actions" style="justify-content:flex-start"><button class="btn light sm" id="cfAdd">＋ Додати предмет</button><button class="btn light sm" id="cfReset">↺ Типовий перелік</button></div>
         <p class="muted cf-note">⚠ Оцінки прив’язані до номера рядка. Змінюйте порядок і видаляйте предмети <b>до</b> заповнення оцінок.</p></div>`;
-    body.querySelectorAll('[data-h]').forEach(el => el.onchange = () => patch(el.dataset.h, el.value.trim()));
+    body.querySelectorAll('[data-h]').forEach(el => el.onchange = async () => {
+      const k = el.dataset.h, v = el.value.trim();
+      /* адміністратор змінює назву закладу й засновника одразу для всіх класів */
+      if (S.role.admin && (k === 'school' || k === 'founder')) {
+        try { await Store.saveSchool({ [k === 'school' ? 'name' : 'founder']: v }); S.school[k === 'school' ? 'name' : 'founder'] = v; patch(k, ''); toast('Збережено для всіх класів'); }
+        catch (e) { toast('Не збережено: ' + e.message); }
+        return;
+      }
+      patch(k, v === eff(k) && !S.doc[k] ? '' : v); if (!v) draw(classes);
+    });
     const savePlan = () => { patch('plan', d.plan.map(p => ({ name: p.name, opt: !!p.opt, course: p.course || '' }))); };
     body.querySelectorAll('.cf-plan tr[data-i]').forEach(tr => {
       const i = +tr.dataset.i;
@@ -353,7 +373,7 @@ window.CertsModule = function (ctx) {
     const council = d.council || {};
     const date = council.date ? council.date.split('-').reverse().join('.') : '';
     const P1 = `<div class="pg cover">${deco(1)}
-      <div class="org"><div class="ln">${line(d.school, 62)}</div><div class="cap">повне найменування закладу освіти</div><div class="ln">${line(d.founder, 62)}</div><div class="cap">найменування засновника; населений пункт</div></div>
+      <div class="org"><div class="ln">${line(eff('school'), 62)}</div><div class="cap">повне найменування закладу освіти</div><div class="ln">${line(eff('founder'), 62)}</div><div class="cap">найменування засновника; населений пункт</div></div>
       <h1>СВІДОЦТВО<br>ДОСЯГНЕНЬ</h1>
       <div class="yr">за ${S.year} / ${S.year + 1} навчальний рік</div>
       <div class="who"><div class="lbl">Учня / учениці</div><div class="ln big">${line(fio, 120)}</div><div class="cap">прізвище, власне ім’я, по батькові (за наявності)</div></div>
@@ -378,8 +398,8 @@ window.CertsModule = function (ctx) {
       <h2><span>V</span> Рішення педагогічної ради</h2>
       <div class="dec">${esc(decTxt)}.</div>
       <div class="prot">Протокол засідання педагогічної ради від ${line(date, 24)} № ${line(council.no, 14)}</div>
-      <div class="sig"><div><b>Класний керівник</b><div class="sl"><span class="blank" style="width:20mm"></span> ${line(d.teacher, 32)}</div><div class="cap2"><span>(підпис)</span><span>(власне ім’я, ПРІЗВИЩЕ)</span></div></div>
-        <div><b>Керівник закладу освіти</b><div class="sl"><span class="blank" style="width:20mm"></span> ${line(d.director, 32)}</div><div class="cap2"><span>(підпис)</span><span>(власне ім’я, ПРІЗВИЩЕ)</span></div></div></div>
+      <div class="sig"><div><b>Класний керівник</b><div class="sl"><span class="blank" style="width:20mm"></span> ${line(eff('teacher'), 32)}</div><div class="cap2"><span>(підпис)</span><span>(власне ім’я, ПРІЗВИЩЕ)</span></div></div>
+        <div><b>Керівник закладу освіти</b><div class="sl"><span class="blank" style="width:20mm"></span> ${line(eff('director'), 32)}</div><div class="cap2"><span>(підпис)</span><span>(власне ім’я, ПРІЗВИЩЕ)</span></div></div></div>
       <div class="par"><b>З результатами навчання ознайомлені</b> (батьки або інші законні представники):<div class="sl"><span class="blank" style="width:24mm"></span> <span class="blank" style="width:60mm"></span></div><div class="cap2"><span>(підпис)</span><span>(власне ім’я та ПРІЗВИЩЕ)</span></div></div></div>`;
     return [P1, P2, P3, P4];
   }
