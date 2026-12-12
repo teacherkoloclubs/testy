@@ -48,8 +48,15 @@ window.CertsModule = function (ctx) {
     const d = doc || {};
     if (!d.plan || !d.plan.length) d.plan = (PLAN[cls] || []).map(n => ({ name: n, opt: false, course: matchCourse(cls, n) }));
     d.students = d.students || {};
-    S = { cls, year, doc: d, students: st, results: {}, tab: (S && S.cls === cls && S.tab) || 'grades', period: (S && S.period) || 's1' };
+    S = { cls, year, doc: d, students: st, results: {}, tab: (S && S.cls === cls && S.tab) || 'grades', period: (S && S.period) || 's1', role: ctx.role(cls) };
+    /* ім’я класного керівника підставляється автоматично (у форматі бланка: Власне ім’я ПРІЗВИЩЕ) */
+    if (S.role.homeroom && !d.teacher && ctx.homeroomName) {
+      const n = await ctx.homeroomName(cls); if (n) patch('teacher', shortName(n));
+    }
   }
+  const shortName = n => { const a = String(n).trim().split(/\s+/); return a.length > 1 ? `${a[1]} ${a[0].toUpperCase()}` : String(n).trim(); };
+  /* предметник змінює лише рядки своїх предметів; класний керівник і адміністратор — усе */
+  const canRow = i => { const p = S.doc.plan[i]; return S.role.homeroom || !!(p && p.course && S.role.courses.has(p.course)); };
   function classSubjects(cls) { const k = ctx.classes().find(x => x.cls === cls); return k ? k.subjects.filter(s => s.ready && s.id) : []; }
   function matchCourse(cls, name) {
     const n = norm(name);
@@ -120,7 +127,10 @@ window.CertsModule = function (ctx) {
   function draw(classes) {
     const $app = ctx.$app, d = S.doc, n = S.students.length;
     const ready = S.students.filter(s => stu(s.uid).ready).length;
-    const tabs = [['grades', '📊 Оцінки'], ['students', '👥 Учні і рішення педради'], ['growth', '🌱 Особистісне зростання і коментарі'], ['setup', '⚙️ Дані класу і предмети'], ['print', '🖨 Друк']];
+    const tabs = [['grades', '📊 Оцінки'], ['students', '👥 Учні і рішення педради'], ['growth', '🌱 Особистісне зростання і коментарі'], ['setup', '⚙️ Дані класу і предмети'], ['print', '🖨 Друк']]
+      .filter(([k]) => S.role.homeroom || k === 'grades' || k === 'growth');
+    if (!tabs.some(([k]) => k === S.tab)) S.tab = 'grades';
+    const mine = d.plan.map((p, i) => i).filter(canRow).map(i => d.plan[i].name);
     $app.innerHTML = `
       <div class="page-head"><div><h1>🎓 Свідоцтва досягнень</h1><p class="muted">Примірна форма для 5–9 класів · наказ МОН № 1427 · цього року обов’язкові розділи I (оцінки) і V (рішення педради)</p></div></div>
       <div class="toolbar cf-bar">
@@ -129,6 +139,7 @@ window.CertsModule = function (ctx) {
         <span class="cf-stat">Учнів: <b>${n}</b> · готово: <b>${ready}</b></span>
         <span class="cf-save ok" id="cfSave">✓ Збережено</span>
       </div>
+      ${S.role.homeroom ? '' : `<div class="card pad cf-role">👩‍🏫 Ви — <b>вчитель-предметник</b> у ${S.cls} класі: вносите оцінки й коментарі ${mine.length ? 'з предметів <b>' + mine.map(esc).join(', ') + '</b>' : '— але жоден предмет переліку не прив’язано до ваших курсів'}. Дані класу, рішення педради, характеристику та друк заповнює <b>класний керівник</b> (його призначає адміністратор).</div>`}
       <div class="fchips cf-tabs">${tabs.map(([k, t]) => `<button class="fchip ${S.tab === k ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
       <div id="cfBody"></div>`;
     $app.querySelector('#cfCls').onchange = e => { flush(); location.hash = '#/teacher/certs/' + e.target.value + '/' + S.year; };
@@ -142,7 +153,7 @@ window.CertsModule = function (ctx) {
   /* ---- вкладка «Оцінки» ---- */
   function tabGrades(body, classes) {
     const d = S.doc, P = S.period;
-    const cols = d.plan.map((p, i) => ({ p, i }));
+    const cols = d.plan.map((p, i) => ({ p, i })).filter(o => S.role.homeroom || canRow(o.i)); /* предметник бачить лише свої предмети */
     const short = s => s.length > 12 ? s.replace(/Українська/, 'Укр.').replace(/література/, 'літ.').replace(/Зарубіжна/, 'Зар.').replace(/Англійська мова/, 'Англ. мова').replace(/Здоров’я, безпека та добробут/, 'ЗБД').replace(/Громадянська освіта/, 'Громад. осв.').replace(/Всесвітня історія/, 'Всесв. іст.').replace(/Історія України/, 'Іст. України').slice(0, 16) : s;
     body.innerHTML = `
       <div class="card pad cf-help"><b>Як заповнювати.</b> Оберіть період. Для предметів, які є на порталі, натисніть <b>«✨ Підставити з порталу»</b> — у порожні клітинки потраплять пропозиції (сині, курсивом) за правилами наказу № 1427: середнє тематичних оцінок (підсумкових тестів за розділами), а якщо їх немає — поточних. <b>Обов’язково перевірте їх за класним журналом</b>: офіційні оцінки — у журналі закладу. Допустимі значення: 1–12, ${TEXT_GRADES.map(x => '«' + x + '»').join(', ')}.</div>
@@ -152,7 +163,7 @@ window.CertsModule = function (ctx) {
       </div>
       <div class="card table-wrap cf-gwrap"><table class="tbl cf-grid"><thead><tr><th class="cf-nm">Учень</th>${cols.map(({ p, i }) => `<th class="c" title="${esc(p.name)}${p.course ? ' · є на порталі' : ''}">${esc(short(p.name))}${p.course ? '<i class="cf-dot" title="Є на порталі"></i>' : ''}${p.opt ? '<small>вибірк.</small>' : ''}</th>`).join('')}</tr></thead>
       <tbody>${S.students.map(s => `<tr><td class="cf-nm">${esc(stu(s.uid).fio || s.name)}</td>${cols.map(({ p, i }) => { const v = gradeOf(s.uid, i, P), sg = p.course && P !== 'y' ? suggest(s.uid, p.course, P) : null;
-        return `<td class="c"><input class="cf-g ${isAuto(s.uid, i, P) ? 'auto' : ''}" data-u="${s.uid}" data-i="${i}" value="${esc(v)}" list="cfGL" maxlength="8" ${sg ? `title="Пропозиція порталу: ${sg.v} (середнє ${sg.n} ${sg.kind})"` : ''}></td>`; }).join('')}</tr>`).join('')}</tbody></table>
+        return `<td class="c"><input class="cf-g ${isAuto(s.uid, i, P) ? 'auto' : ''}" data-u="${s.uid}" data-i="${i}" value="${esc(v)}" list="cfGL" maxlength="8" ${canRow(i) ? '' : 'disabled title="Оцінку вносить учитель цього предмета або класний керівник"'} ${sg && canRow(i) ? `title="Пропозиція порталу: ${sg.v} (середнє ${sg.n} ${sg.kind})"` : ''}></td>`; }).join('')}</tr>`).join('')}</tbody></table>
       <datalist id="cfGL">${[...Array(12)].map((_, k) => `<option value="${12 - k}">`).join('')}${TEXT_GRADES.map(x => `<option value="${x}">`).join('')}</datalist></div>
       <p class="muted cf-note">🔵 — предмет є на порталі. Сині курсивні оцінки — пропозиції порталу, які ще ніхто не змінював. Будь-яка правка робить оцінку звичайною.</p>`;
     body.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.period = b.dataset.per; draw(classes); });
@@ -170,14 +181,14 @@ window.CertsModule = function (ctx) {
     const sb = body.querySelector('#cfSuggest');
     if (sb) sb.onclick = () => {
       let n = 0;
-      S.students.forEach(s => d.plan.forEach((p, i) => { if (!p.course || gradeOf(s.uid, i, P) !== '') return; const sg = suggest(s.uid, p.course, P); if (!sg) return;
+      S.students.forEach(s => d.plan.forEach((p, i) => { if (!p.course || !canRow(i) || gradeOf(s.uid, i, P) !== '') return; const sg = suggest(s.uid, p.course, P); if (!sg) return;
         patch(`students.${s.uid}.g.${i}.${P}`, String(sg.v)); patch(`students.${s.uid}.auto.${i}.${P}`, true); n++; }));
       toast(n ? `✨ Підставлено пропозицій: ${n}. Перевірте їх за журналом.` : 'Немає нових пропозицій: клітинки заповнені або на порталі немає результатів за цей семестр'); draw(classes);
     };
     const yc = body.querySelector('#cfYearCalc');
     if (yc) yc.onclick = () => {
       let n = 0;
-      S.students.forEach(s => d.plan.forEach((p, i) => { if (gradeOf(s.uid, i, 'y') !== '') return; const v = yearAvg(s.uid, i); if (!v) return; patch(`students.${s.uid}.g.${i}.y`, v); patch(`students.${s.uid}.auto.${i}.y`, true); n++; }));
+      S.students.forEach(s => d.plan.forEach((p, i) => { if (!canRow(i) || gradeOf(s.uid, i, 'y') !== '') return; const v = yearAvg(s.uid, i); if (!v) return; patch(`students.${s.uid}.g.${i}.y`, v); patch(`students.${s.uid}.auto.${i}.y`, true); n++; }));
       toast(n ? `🧮 Пораховано річних: ${n}` : 'Нічого рахувати: немає обох семестрових оцінок або річні вже заповнені'); draw(classes);
     };
   }
@@ -208,7 +219,7 @@ window.CertsModule = function (ctx) {
   }
   function missing(uid) {
     const per = S.doc.plan.map((p, i) => ({ p, i }));
-    const want = ['s1'].concat(S.doc.period === 'y' || gradeOf(uid, 0, 's2') ? ['s2', 'y'] : []);
+    const want = ['s1'].concat(S.doc.plan.some((p, i) => gradeOf(uid, i, 's2') !== '') ? ['s2', 'y'] : []);
     const out = [];
     per.forEach(({ p, i }) => want.forEach(w => { if (!p.opt && gradeOf(uid, i, w) === '') out.push(`${p.name} (${PERIODS.find(x => x[0] === w)[1]})`); }));
     return out;
@@ -219,21 +230,23 @@ window.CertsModule = function (ctx) {
     const d = S.doc;
     const sel = S.gUid && S.students.some(s => s.uid === S.gUid) ? S.gUid : S.students[0].uid; S.gUid = sel;
     const x = stu(sel); const gr = x.growth || {}; const nt = x.notes || {}; const dpa = x.dpa || [];
+    const HR = S.role.homeroom, dis = HR ? '' : 'disabled';
     body.innerHTML = `
       <div class="card pad cf-help">Розділи II–IV цього року <b>не обов’язкові</b> (обов’язкові з наступного навчального року). Якщо їх не заповнити, у свідоцтві залишаться порожні поля для заповнення від руки.</div>
       <div class="cf-two">
         <div class="card cf-slist">${S.students.map(s => `<button class="cf-sbtn ${s.uid === sel ? 'on' : ''}" data-su="${s.uid}">${esc(stu(s.uid).fio || s.name)}${Object.keys(stu(s.uid).growth || {}).length ? ' <span>🌱</span>' : ''}</button>`).join('')}</div>
         <div>
           <div class="card pad"><h3 class="rs-h" style="margin-top:0">II. Характеристика особистісного зростання</h3>
-            <div class="cf-gbar"><span class="muted">Усім пунктам:</span>${GROWTH_COLS.map((c, k) => `<button class="btn light sm" data-gall="${k}">${esc(c)}</button>`).join('')}</div>
+            ${HR ? '' : '<p class="muted" style="margin-top:0">Розділ II заповнює класний керівник.</p>'}
+            <div class="cf-gbar" ${HR ? '' : 'hidden'}><span class="muted">Усім пунктам:</span>${GROWTH_COLS.map((c, k) => `<button class="btn light sm" data-gall="${k}">${esc(c)}</button>`).join('')}</div>
             <div class="table-wrap"><table class="tbl cf-gtab"><thead><tr><th>Характеристика</th>${GROWTH_COLS.map(c => `<th class="c">${esc(c)}</th>`).join('')}</tr></thead><tbody>
-            ${GROWTH.map((g, r) => `<tr><td>${esc(g)}</td>${GROWTH_COLS.map((c, k) => `<td class="c"><label title="${esc(c)}"><input type="radio" name="gr${r}" data-gr="${r}" value="${k}" ${gr[r] === k ? 'checked' : ''}></label></td>`).join('')}</tr>`).join('')}</tbody></table></div>
-            <div class="field"><label>Коментар класного керівника (за потреби)</label><textarea class="input" id="cfGc" rows="2" maxlength="600">${esc(x.gcomment || '')}</textarea></div></div>
+            ${GROWTH.map((g, r) => `<tr><td>${esc(g)}</td>${GROWTH_COLS.map((c, k) => `<td class="c"><label title="${esc(c)}"><input type="radio" name="gr${r}" data-gr="${r}" value="${k}" ${gr[r] === k ? 'checked' : ''} ${dis}></label></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            <div class="field"><label>Коментар класного керівника (за потреби)</label><textarea class="input" id="cfGc" rows="2" maxlength="600" ${dis}>${esc(x.gcomment || '')}</textarea></div></div>
           <div class="card pad"><h3 class="rs-h" style="margin-top:0">III. Інформація про навчальний поступ</h3>
             <p class="muted" style="margin-top:0">Коментар учителя до предмета: що вдається, над чим попрацювати.</p>
-            ${d.plan.map((p, i) => `<div class="cf-nrow"><span>${esc(p.name)}</span><textarea class="input" data-nt="${i}" rows="1" maxlength="400" placeholder="коментар учителя…">${esc(nt[i] || '')}</textarea></div>`).join('')}</div>
+            ${d.plan.map((p, i) => !S.role.homeroom && !canRow(i) ? '' : `<div class="cf-nrow"><span>${esc(p.name)}</span><textarea class="input" data-nt="${i}" rows="1" maxlength="400" placeholder="${canRow(i) ? 'коментар учителя…' : '— пише вчитель предмета'}" ${canRow(i) ? '' : 'disabled'}>${esc(nt[i] || '')}</textarea></div>`).join('')}</div>
           ${S.cls === 9 ? `<div class="card pad"><h3 class="rs-h" style="margin-top:0">IV. Державна підсумкова атестація</h3>
-            ${[0, 1, 2].map(k => `<div class="cf-nrow"><input class="input" data-dpa="${k}" data-k="subj" value="${esc((dpa[k] || {}).subj || '')}" placeholder="Навчальний предмет"><input class="input cf-sm" data-dpa="${k}" data-k="res" value="${esc((dpa[k] || {}).res || '')}" placeholder="Результат"></div>`).join('')}</div>` : ''}
+            ${[0, 1, 2].map(k => `<div class="cf-nrow"><input class="input" data-dpa="${k}" data-k="subj" value="${esc((dpa[k] || {}).subj || '')}" placeholder="Навчальний предмет" ${dis}><input class="input cf-sm" data-dpa="${k}" data-k="res" value="${esc((dpa[k] || {}).res || '')}" placeholder="Результат" ${dis}></div>`).join('')}</div>` : ''}
         </div></div>`;
     body.querySelectorAll('[data-su]').forEach(b => b.onclick = () => { S.gUid = b.dataset.su; draw(classes); });
     body.querySelectorAll('[data-gr]').forEach(r => r.onchange = () => patch(`students.${sel}.growth.${r.dataset.gr}`, +r.value));
@@ -252,7 +265,7 @@ window.CertsModule = function (ctx) {
         <div class="cf-form">
           <div class="field"><label>Повне найменування закладу освіти</label><input class="input" data-h="school" value="${esc(d.school || '')}" maxlength="200" placeholder="Андріївська філія Михайло-Коцюбинського ліцею …"></div>
           <div class="field"><label>Найменування засновника; населений пункт</label><input class="input" data-h="founder" value="${esc(d.founder || '')}" maxlength="200" placeholder="… селищна рада; с. Андріївка"></div>
-          <div class="field"><label>Класний керівник (власне ім’я, ПРІЗВИЩЕ)</label><input class="input" data-h="teacher" value="${esc(d.teacher || '')}" maxlength="80"></div>
+          <div class="field"><label>Класний керівник (власне ім’я, ПРІЗВИЩЕ) — підставляється з призначення на сторінці «Вчителі»</label><input class="input" data-h="teacher" value="${esc(d.teacher || '')}" maxlength="80"></div>
           <div class="field"><label>Керівник закладу освіти (власне ім’я, ПРІЗВИЩЕ)</label><input class="input" data-h="director" value="${esc(d.director || '')}" maxlength="80"></div>
         </div></div>
       <div class="card pad"><h3 class="rs-h" style="margin-top:0">Навчальні предмети ${S.cls} класу (порядок — як у свідоцтві)</h3>

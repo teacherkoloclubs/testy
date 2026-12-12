@@ -169,7 +169,7 @@
     if (!user) return;
     const links = isAdmin()
       ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
-      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().some(k => k.cls >= 5) ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
+      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().some(k => k.cls >= 5) || (user.homeroom >= 5) ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
       : user.role === 'pending' ? []
       : [['#/', 'Мої предмети'], ['#/my', 'Мої результати'], ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']];
     const h = location.hash || '#/';
@@ -722,7 +722,7 @@
         '<b>⬇️ CSV</b> — таблиця для Excel з усіма оцінками.'],
         ['Оцінку за урок учень бачить на сторінці предмета (✍️) та в «Моїх результатах».', 'Натисніть на ім’я учня, щоб переглянути всі його спроби.']),
       sec('t-certs', '🎓', 'Свідоцтва досягнень (5–9 класи)', 'Заповнення та друк свідоцтв за примірною формою МОН.', [
-        'Відкрийте <b>🎓 Свідоцтва</b>, оберіть клас і навчальний рік. Дані класу бачать і заповнюють усі вчителі цього класу.',
+        'Відкрийте <b>🎓 Свідоцтва</b>, оберіть клас і навчальний рік. <b>Класний керівник</b> (призначає адміністратор на сторінці «Вчителі») заповнює все; <b>вчителі-предметники</b> вносять лише оцінки й коментарі своїх предметів.',
         '<b>⚙️ Дані класу і предмети</b> — назва закладу, засновник, класний керівник, директор і перелік предметів. Звірте перелік із навчальним планом закладу <b>до</b> внесення оцінок.',
         '<b>📊 Оцінки</b> — таблиця «учні × предмети» за I семестр, II семестр і річну. Кнопка <b>✨ Підставити з порталу</b> пропонує оцінки (сині) з результатів тестів: середнє тематичних, а якщо їх немає — поточних. <b>Обов’язково звірте з журналом.</b> Кнопка <b>🧮</b> рахує річну як середнє семестрових.',
         '<b>👥 Учні і рішення педради</b> — допишіть по батькові, оберіть форму здобуття освіти, рішення педради, вкажіть дату й номер протоколу. Позначте <b>«Готово»</b>.',
@@ -2699,7 +2699,15 @@
     if (!window.CertsModule) await loadScript('js/certs.js');
     if (!CERTS) CERTS = window.CertsModule({
       $app, esc, modal, toast, Store, printHtml, plural,
-      classes: () => myClasses().map(k => ({ cls: k.cls, subjects: (isAdmin() ? k.subjects : visibleSubjects(k)).map(s => ({ id: s.id, name: s.name, ready: s.ready })) }))
+      /* для свідоцтва беремо всі предмети класу з каталогу (однакова прив’язка курсів у всіх учителів) */
+      classes: () => CATALOG.filter(k => isAdmin() || myClasses().some(m => m.cls === k.cls) || user.homeroom === k.cls)
+        .map(k => ({ cls: k.cls, subjects: k.subjects.map(s => ({ id: s.id, name: s.name, ready: s.ready })) })),
+      role: cls => ({ admin: isAdmin(), homeroom: isAdmin() || (isTeacher() && user.homeroom === +cls), courses: new Set(isAdmin() ? [] : (user.subjects || [])) }),
+      homeroomName: async cls => {
+        if (isTeacher() && user.homeroom === +cls) return user.name;
+        if (!isAdmin()) return '';
+        try { const t = (await Store.listTeachers()).find(x => x.homeroom === +cls && !x.pending && !x.disabled); return t ? t.name : ''; } catch (e) { return ''; }
+      }
     });
     await CERTS.render(cls, year);
   }
@@ -3076,6 +3084,7 @@
       const row = t => `<div class="card teacher-row ${t.disabled ? 'is-off' : ''}">
           <span class="avatar">${esc(initials(t.name))}</span>
           <div class="tr-body"><h3>${esc(t.name)} ${t.disabled ? '<span class="tag">⛔ доступ вимкнено</span>' : ''}</h3><div class="muted tr-mail">${esc(t.email)}</div>
+            ${t.homeroom ? `<div class="tr-home">🏫 Класний керівник <b>${t.homeroom} класу</b></div>` : ''}
             <div class="tr-subs">${t.pending ? '<b>Просить:</b> ' + teacherSubjectTags(t.requested) : teacherSubjectTags(t.subjects)}</div>
             ${t.pending && t.note ? `<div class="muted" style="font-size:14px;margin-top:6px">💬 ${esc(t.note)}</div>` : ''}</div>
           <div class="tr-actions">${t.pending
@@ -3154,6 +3163,10 @@
         <p class="muted" style="font-weight:700;margin:-4px 0 10px">${esc(t.email)}</p>
         ${SCHED ? `<div class="field"><label>Ім’я в «Шкільному розкладі» (для уроків на сьогодні)</label><select class="input" id="eTSched"><option value="">— не вказано</option>
           ${(SCHED.teachers || []).map(n => `<option ${(t.schedName || (SCHED.teachers.find(x => normT(x) === normT(t.name)) || '')) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
+        <div class="field"><label>Класний керівник</label><select class="input" id="eTHome"><option value="">— не є класним керівником</option>
+          ${CATALOG.map(k => k.cls).filter((c, i, a) => a.indexOf(c) === i).map(c => { const o = teachers.find(x => x.uid !== t.uid && x.homeroom === c && !x.disabled);
+            return `<option value="${c}" ${t.homeroom === c ? 'selected' : ''}>${c} клас${o ? ' (зараз: ' + esc(o.name) + ')' : ''}</option>`; }).join('')}</select>
+          <small class="muted">Класний керівник заповнює у свідоцтвах дані класу, рішення педради, характеристику й друкує свідоцтва. Предметники вносять лише оцінки й коментарі своїх предметів.</small></div>
         <div class="field"><label>Предмети${approve ? ' (позначено ті, які просить вчитель)' : ''}</label>${subjectPicker(approve ? t.requested : t.subjects)}</div>
         <div class="form-error" id="eTErr"></div>
         <div class="m-actions"><button class="btn light" data-close>Скасувати</button><button class="btn brand" id="eTGo">${approve ? '✅ Підтвердити' : 'Зберегти'}</button></div>`,
@@ -3161,9 +3174,15 @@
           const pick = readPicker(box);
           const data = Object.assign({ name: box.querySelector('#eTName').value.trim() || t.name }, pick);
           if (box.querySelector('#eTSched')) data.schedName = box.querySelector('#eTSched').value;
+          const hv = box.querySelector('#eTHome').value; data.homeroom = hv ? +hv : null;
           if (approve) data.pending = false, data.disabled = false;
           const b = box.querySelector('#eTGo'); b.disabled = true;
-          try { await Store.updateTeacher(t.uid, data); Object.assign(t, data); close(); draw(); toast(approve ? 'Вчителя підтверджено' : 'Збережено'); }
+          try {
+            /* у класу — один класний керівник: попереднього знімаємо */
+            const prev = data.homeroom ? teachers.filter(x => x.uid !== t.uid && x.homeroom === data.homeroom) : [];
+            for (const x of prev) { await Store.updateTeacher(x.uid, { homeroom: null }); x.homeroom = null; }
+            await Store.updateTeacher(t.uid, data); Object.assign(t, data); close(); draw();
+            toast((approve ? 'Вчителя підтверджено' : 'Збережено') + (prev.length ? ' · попереднього класного керівника знято' : '')); }
           catch (e) { box.querySelector('#eTErr').textContent = e.message; b.disabled = false; }
         }, { wide: true });
     }

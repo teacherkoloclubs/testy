@@ -124,7 +124,7 @@
         if (me && me.role === 'teacher') {
           /* вчитель бачить лише учнів своїх класів */
           docs = [];
-          const cl = me.classes.slice();
+          const cl = [...new Set(me.classes.concat(me.homeroom ? [me.homeroom] : []))]; /* + клас, де вчитель — класний керівник */
           for (let i = 0; i < cl.length; i += 30) {
             const qs = await db.collection('users').where('cls', 'in', cl.slice(i, i + 30)).get();
             docs = docs.concat(qs.docs);

@@ -30,7 +30,9 @@ service cloud.firestore {
       // свій профіль; адміністратор — усі; вчитель — учнів своїх класів
       allow read: if isAdmin()
         || (signedIn() && request.auth.uid == uid)
-        || teachesClass(resource.data.get('cls', -1));
+        || teachesClass(resource.data.get('cls', -1))
+        // класний керівник бачить учнів свого класу, навіть якщо не викладає в ньому
+        || (isTeacher() && me().get('homeroom', -1) == resource.data.get('cls', -2));
 
       // адміністратор створює будь-кого; вчитель — учнів лише у своїх класах
       allow create: if isAdmin()
@@ -56,8 +58,17 @@ service cloud.firestore {
 
     // Свідоцтва досягнень 5–9 класів: документ {клас}_{навчальний рік}.
     // Бачать і заповнюють лише вчителі цього класу та адміністратор; учні — не мають доступу.
+    // Класний керівник (users/{uid}.homeroom, призначає адміністратор) змінює все;
+    // вчитель-предметник — лише оцінки й коментарі учнів (поле students), не дані класу, перелік предметів і протокол.
     match /certs/{id} {
-      allow read, write: if isAdmin() || teachesClass(int(id.split('_')[0]));
+      function certCls() { return int(id.split('_')[0]); }
+      function homeroomOf(c) { return isTeacher() && me().get('homeroom', -1) == c; }
+      function onlyStudents(keys) { return keys.hasOnly(['students', 'updatedAt', 'updatedBy', 'cls', 'year']); }
+      allow read: if isAdmin() || teachesClass(certCls()) || homeroomOf(certCls());
+      allow create: if isAdmin() || homeroomOf(certCls())
+        || (teachesClass(certCls()) && onlyStudents(request.resource.data.keys()));
+      allow update: if isAdmin() || homeroomOf(certCls())
+        || (teachesClass(certCls()) && onlyStudents(request.resource.data.diff(resource.data).affectedKeys()));
     }
 
     // Власні коментарі вчителя до параграфів у журналі: документ належить лише своєму автору
