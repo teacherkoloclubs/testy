@@ -171,6 +171,7 @@
       ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
       : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().length || user.homeroom ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
       : user.role === 'pending' ? []
+      : user.offline ? [['#/', 'Предмети'], ['#/my', 'Результати на цьому комп’ютері']]
       : [['#/', 'Мої предмети'], ['#/my', 'Мої результати'], ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']];
     const h = location.hash || '#/';
     document.getElementById('topnav').innerHTML = links.map(([href, t]) =>
@@ -180,6 +181,7 @@
       <span class="who"><b>${esc(user.name)}</b><small>${esc(roleLabel())}</small></span>
       ${isStaff() ? `<button class="logout-btn" id="pwBtn" title="Змінити пароль"><span aria-hidden="true">🔑</span><span>Пароль</span></button>` : ''}
       <button class="logout-btn" id="logout" title="Вийти з порталу"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Вийти</span></button>`;
+    if (user.offline) { document.getElementById('logout').title = 'Обрати інший клас'; document.getElementById('logout').onclick = () => { history.replaceState(null, '', '#/'); lastHash = '#/'; Store.signOut(); }; chatBadge(); return; }
     document.getElementById('logout').onclick = () => modal(`<div class="m-emoji">👋</div><h2>Вийти з порталу?</h2>
       <div class="m-actions"><button class="btn light" data-close>Ні</button><button class="btn" data-close id="mOut">Вийти</button></div>`,
       b => b.querySelector('#mOut').onclick = () => { history.replaceState(null, '', '#/'); lastHash = '#/'; Store.signOut(); });
@@ -965,6 +967,7 @@
 
   /* ---------------- вхід ---------------- */
   function renderLogin(err) {
+    if (Store.mode === 'offline') return renderOfflinePick();
     $app.innerHTML = `
       <div class="login-wrap">
         <div class="login-hero">
@@ -1053,7 +1056,7 @@
     if (user.role === 'student') return renderStudentHome(k);
     const crumbs = isStaff() ? `<div class="crumbs"><a href="#/">Класи</a><span>›</span><span>${n} клас</span></div>` : '';
     $app.innerHTML = `${crumbs}
-      <div class="page-head"><div><h1>${user.role === 'student' ? 'Привіт, ' + esc(user.name.split(' ').slice(-1)[0]) + '! 👋' : n + ' клас'}</h1>
+      <div class="page-head"><div><h1>${user.role === 'student' ? (user.offline ? '📴 Офлайн-версія' : 'Привіт, ' + esc(user.name.split(' ').slice(-1)[0]) + '! 👋') : n + ' клас'}</h1>
       <p>${user.role === 'student' ? n + ' клас · обери предмет' : 'Предмети'}</p></div></div>
       <div class="grid subject-grid">${visibleSubjects(k).map(s => `
         <a class="card subject-tile ${s.ready ? '' : 'soon'}" style="--c:${k.color}" href="${s.ready ? '#/course/' + s.id : 'javascript:void(0)'}" ${s.ready ? '' : 'data-soon'}>
@@ -1812,7 +1815,7 @@
   const ring = (v, color) => `<span class="ring" style="--p:${Math.round(v * 100)};--rc:${color}"><b>${Math.round(v * 100)}%</b></span>`;
 
   async function renderStudentHome(k) {
-    $app.innerHTML = `<div class="page-head"><div><h1>Привіт, ${esc(user.name.split(' ').slice(-1)[0])}! 👋</h1><p>${k.cls} клас · твої предмети й завдання</p></div></div><div class="loader"><span></span></div>`;
+    $app.innerHTML = `<div class="page-head"><div><h1>${user.offline ? '📴 Офлайн-версія' : `Привіт, ${esc(user.name.split(' ').slice(-1)[0])}! 👋`}</h1><p>${k.cls} клас · твої предмети й завдання</p></div></div><div class="loader"><span></span></div>`;
     const here = location.hash;
     const D = await studentSummary();
     if (location.hash !== here) return;
@@ -1825,7 +1828,7 @@
     /* що зробити: спершу борги за минулі уроки, далі — наступний тест кожного предмета */
     const queue = overdue.concat(it.map(x => x.todo.find(t => !t.overdue)).filter(Boolean));
     const filt = ss.getItem('stTodoF') || 'all';
-    $app.innerHTML = `<div class="page-head"><div><h1>Привіт, ${esc(user.name.split(' ').slice(-1)[0])}! 👋</h1><p>${k.cls} клас · твої предмети й завдання</p></div>
+    $app.innerHTML = `<div class="page-head"><div><h1>${user.offline ? '📴 Офлайн-версія' : `Привіт, ${esc(user.name.split(' ').slice(-1)[0])}! 👋`}</h1><p>${k.cls} клас · твої предмети й завдання</p></div>
         <a class="btn light hide-mob" href="#/my">📊 Мої результати</a></div>
       <div class="stu-tiles">
         <div class="card st-big">${ring(total ? done / total : 0, '#2BB673')}<div><b>${done} з ${total}</b><span>тестів виконано</span></div></div>
@@ -3760,11 +3763,28 @@
   /* після сну комп’ютера чи повернення у вкладку — одразу перевірити час */
   document.addEventListener('visibilitychange', () => { if (!document.hidden && idleTick) idleCheck(); });
 
+  /* офлайн-копія: замість входу — вибір класу */
+  function renderOfflinePick() {
+    const LI = window.LESSON_INDEX || {}; const classes = BASE_CATALOG.filter(k => k.subjects.some(s => s.id && LI[s.id])).map(k => +k.cls); /* лише класи, для яких є матеріали */
+    $app.innerHTML = `
+      <div class="login-wrap off-wrap">
+        <div class="login-hero">
+          <span class="tag">📴 Офлайн-версія порталу</span>
+          <h1 style="margin-top:16px">Конспекти, презентації<br>і тести — <em>без інтернету</em></h1>
+          <p>Оберіть клас. Вхід не потрібен. Результати тестів показуються одразу, але <b>не надсилаються вчителю</b> і зберігаються лише на цьому комп’ютері.</p>
+        </div>
+        <div class="card login-card"><h2>Оберіть клас</h2>
+          <div class="off-classes">${classes.map(c => `<button class="btn light off-cls" data-c="${c}">${c} клас</button>`).join('')}</div>
+          <p class="muted" style="margin-top:14px">Журнал, чат і свідоцтва працюють лише в онлайн-версії порталу.</p></div>
+      </div>`;
+    $app.querySelectorAll('.off-cls').forEach(b => b.onclick = () => Store.pickClass(b.dataset.c));
+  }
+
   /* ---------------- старт ---------------- */
   window.App = { modal, plural, toast };
   Store.onAuth(async (u, err) => {
     user = u;
-    if (u && u.role === 'student') {
+    if (u && u.role === 'student' && !u.offline) {
       /* якщо вкладку відкрили після довгої перерви — сесію учня завершуємо */
       const last = lsGet(IDLE_KEY);
       if (last && Date.now() - last > IDLE_MS) { lsSet(IDLE_KEY, Date.now()); ss.setItem('idleOut', '1'); Store.signOut(); return; }

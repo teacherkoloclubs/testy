@@ -325,7 +325,27 @@
     };
   }
 
+  /* Офлайн-копія (флешка / шкільний комп’ютер без інтернету): без входу й без сервера.
+     Користувач обирає клас; результати тестів зберігаються лише в цьому браузері. */
+  function OfflineStore() {
+    const K = 'offline_v1', listeners = [];
+    const get = () => { try { return JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) { return {}; } };
+    const put = o => { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) { /* приватний режим */ } };
+    const me = () => { const o = get(); return o.cls ? { uid: 'offline', role: 'student', offline: true, cls: +o.cls, name: o.cls + ' клас · офлайн', login: 'offline' } : null; };
+    const emit = () => listeners.forEach(cb => cb(me()));
+    return {
+      mode: 'offline',
+      onAuth(cb) { listeners.push(cb); setTimeout(() => cb(me()), 0); },
+      async pickClass(cls) { const o = get(); o.cls = +cls; put(o); emit(); },
+      async signIn() { throw new Error('В офлайн-версії вхід не потрібен — оберіть клас.'); },
+      async signOut() { const o = get(); delete o.cls; put(o); emit(); },
+      async saveResult(r) { const o = get(); o.res = (o.res || []).concat(Object.assign({ id: 'o' + Date.now(), uid: 'offline', atMs: Date.now() }, r)).slice(-500); put(o); },
+      async myResults() { const o = get(); return (o.res || []).filter(r => +r.cls === +o.cls || r.cls == null); },
+      async clearResults() { const o = get(); o.res = []; put(o); }
+    };
+  }
+
   const configured = !!(C.firebase && C.firebase.apiKey);
   window.StoreUtils = { makeTeacherPassword, isAdminEmail };
-  window.Store = hasFirebase ? FirebaseStore() : configured ? BrokenStore() : SetupStore();
+  window.Store = window.OFFLINE_MODE ? OfflineStore() : hasFirebase ? FirebaseStore() : configured ? BrokenStore() : SetupStore();
 })();
