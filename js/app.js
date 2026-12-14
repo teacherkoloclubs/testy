@@ -169,7 +169,7 @@
     if (!user) return;
     const links = isAdmin()
       ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
-      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().some(k => k.cls >= 5) || (user.homeroom >= 5) ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
+      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().length || user.homeroom ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
       : user.role === 'pending' ? []
       : [['#/', 'Мої предмети'], ['#/my', 'Мої результати'], ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']];
     const h = location.hash || '#/';
@@ -721,7 +721,8 @@
         '<b>📄 PDF</b> — завантажити журнал у PDF; <b>🖨 Друк</b> — надрукувати. Орієнтація сторінки (книжкова чи альбомна) обирається автоматично за шириною таблиці.',
         '<b>⬇️ CSV</b> — таблиця для Excel з усіма оцінками.'],
         ['Оцінку за урок учень бачить на сторінці предмета (✍️) та в «Моїх результатах».', 'Натисніть на ім’я учня, щоб переглянути всі його спроби.']),
-      sec('t-certs', '🎓', 'Свідоцтва досягнень (5–9 класи)', 'Заповнення та друк свідоцтв за примірною формою МОН.', [
+      sec('t-certs', '🎓', 'Свідоцтва досягнень (1–9 класи)', 'Заповнення та друк свідоцтв за примірними формами МОН.', [
+        '<b>1–4 класи</b> — примірні зразки № 1 (1–2 кл.) і № 2 (3–4 кл.) з Методичних рекомендацій (наказ МОН № 813 у редакції наказу від 30.11.2026 № 1985). Вкладка <b>📋 Оцінювання</b>: оберіть учня; «Характеристику навчальної діяльності» позначте <b>V</b> (сформовано) або залиште порожньою; результати навчання — за колонками І семестр / ІІ семестр / Річна: у 1–2 кл. <b>V</b>, у 3–4 кл. рівень <b>В / Д / С / П</b>. На вкладці «Учні…» — рішення педради та рекомендації вчителя.',
         'Відкрийте <b>🎓 Свідоцтва</b>, оберіть клас і навчальний рік. <b>Класний керівник</b> (призначає адміністратор на сторінці «Вчителі») заповнює все; <b>вчителі-предметники</b> вносять лише оцінки й коментарі своїх предметів.',
         '<b>⚙️ Дані класу і предмети</b> — назва закладу, засновник, класний керівник, директор і перелік предметів. Звірте перелік із навчальним планом закладу <b>до</b> внесення оцінок.',
         '<b>📊 Оцінки</b> — таблиця «учні × предмети» за I семестр, II семестр і річну. Кнопка <b>✨ Підставити з порталу</b> пропонує оцінки (сині) з результатів тестів: середнє тематичних, а якщо їх немає — поточних. <b>Обов’язково звірте з журналом.</b> Кнопка <b>🧮</b> рахує річну як середнє семестрових.',
@@ -952,7 +953,7 @@
         if (p[1] === 'subjects' && isAdmin()) return renderSubjectsAdmin();
         if (p[1] === 'teachers' && isAdmin()) return await renderTeachers();
         if (p[1] === 'schedule' && isAdmin()) return await renderScheduleAdmin();
-        if (p[1] === 'certs') return await renderCerts(p[2], p[3]);
+        if (p[1] === 'certs') return await renderCerts(p[2], p[3], p[4]);
       }
       $app.innerHTML = `<div class="empty"><span class="e">🧭</span>Сторінку не знайдено. <a href="#/">На головну</a></div>`;
     } catch (e) {
@@ -2695,10 +2696,10 @@
   const canJournal = course => isStaff() && canCourse(course) && !!subjInfo(course).cls;
   /* ---- свідоцтва досягнень 5–9 класів (модуль js/certs.js підвантажується за потреби) ---- */
   let CERTS = null;
-  async function renderCerts(cls, year) {
+  async function renderCerts(cls, year, per) {
     if (!window.CertsModule) await loadScript('js/certs.js');
     if (!CERTS) CERTS = window.CertsModule({
-      $app, esc, modal, toast, Store, printHtml, plural,
+      $app, esc, modal, toast, Store, printHtml, plural, loadScript,
       /* для свідоцтва беремо всі предмети класу з каталогу (однакова прив’язка курсів у всіх учителів) */
       classes: () => CATALOG.filter(k => isAdmin() || myClasses().some(m => m.cls === k.cls) || user.homeroom === k.cls)
         .map(k => ({ cls: k.cls, subjects: k.subjects.map(s => ({ id: s.id, name: s.name, ready: s.ready })) })),
@@ -2709,7 +2710,7 @@
         try { const t = (await Store.listTeachers()).find(x => x.homeroom === +cls && !x.pending && !x.disabled); return t ? t.name : ''; } catch (e) { return ''; }
       }
     });
-    await CERTS.render(cls, year);
+    await CERTS.render(cls, year, per);
   }
   window.addEventListener('hashchange', () => { if (CERTS) CERTS.flush(); });
   window.addEventListener('beforeunload', () => { if (CERTS) CERTS.flush(); });

@@ -953,3 +953,26 @@ body.fs-fake-lock { overflow: hidden; }
 .tr-home.tr-dir { background: #E0E7FF; color: #3730A3; }
 .chk-line { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0 14px; cursor: pointer; flex-wrap: wrap; }
 .cf-form label small { font-weight: 600; color: #94A3B8; }
+/* свідоцтва 1–4 */
+.cf-sbtn small { float: right; font-weight: 600; color: #94A3B8; font-size: 11px; margin-left: 6px; }
+.cf-evnav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cf-sec { margin-bottom: 12px; }
+.cf-sech { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; } .cf-sech .rs-h { margin: 0; }
+.cf-code { color: #4338CA; font-size: 12px; margin-right: 4px; }
+.cf-st .cf-rec { min-width: 320px; resize: none; overflow: hidden; font-size: 13px; }
+.cf-secedit { border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+.cf-secrow { display: grid; grid-template-columns: 24px 1fr 220px auto auto auto; gap: 8px; align-items: center; }
+.cf-secedit details summary { cursor: pointer; font-size: 13px; color: #64748B; margin-top: 6px; }
+.cf-items { width: 100%; font-size: 13px; margin-top: 6px; }
+@media (max-width: 900px) { .cf-secrow { grid-template-columns: 24px 1fr; } }
+.cf-field { font-size: 12px; font-weight: 700; font-style: italic; color: #92400E; }
+.cf-14 th.cur { background: #EEF2FF; color: #3730A3; }
+.cf-v { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 32px; border: 1.5px solid #E2E8F0; border-radius: 8px; cursor: pointer; font-weight: 800; color: #CBD5E1; user-select: none; }
+.cf-v input { position: absolute; opacity: 0; pointer-events: none; }
+.cf-v:has(input:checked) { background: #DCFCE7; border-color: #22C55E; color: #15803D; }
+.cf-v.cur { border-color: #A5B4FC; }
+.cf-lv { width: 52px; height: 32px; border: 1.5px solid #E2E8F0; border-radius: 8px; font: 800 14px/1 inherit; font-family: inherit; text-align: center; background: #fff; cursor: pointer; }
+.cf-lv.cur { border-color: #A5B4FC; }
+.cf-lv.lv-В { background: #DCFCE7; color: #15803D; } .cf-lv.lv-Д { background: #DBEAFE; color: #1D4ED8; }
+.cf-lv.lv-С { background: #FEF3C7; color: #B45309; } .cf-lv.lv-П { background: #FEE2E2; color: #B91C1C; }
+.cf-st .cf-dec14 { min-width: 220px; }

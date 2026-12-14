@@ -121,11 +121,19 @@ window.CertsModule = function (ctx) {
   const yearAvg = (uid, i) => { const a = gradeOf(uid, i, 's1'), b = gradeOf(uid, i, 's2'); return /^\d+$/.test(a) && /^\d+$/.test(b) ? String(roundHalfUp((+a + +b) / 2)) : ''; };
 
   /* ---------- екран ---------- */
-  async function render(clsArg, yearArg) {
+  let C14 = null, lastCls = null;
+  async function render(clsArg, yearArg, perArg) {
     const $app = ctx.$app;
-    const classes = ctx.classes().filter(k => k.cls >= 5 && k.cls <= 9);
-    if (!classes.length) { $app.innerHTML = `<div class="card empty"><span class="e">🎓</span>Свідоцтва досягнень формуються для 5–9 класів. У вас немає таких класів.</div>`; return; }
-    let cls = +(clsArg || (S && S.cls) || classes[0].cls); if (!classes.some(k => k.cls === cls)) cls = classes[0].cls;
+    const classes = ctx.classes().filter(k => k.cls >= 1 && k.cls <= 9);
+    if (!classes.length) { $app.innerHTML = `<div class="card empty"><span class="e">🎓</span>У вас немає класів, для яких формуються свідоцтва досягнень.</div>`; return; }
+    let cls = +(clsArg || lastCls || (S && S.cls) || classes[0].cls); if (!classes.some(k => k.cls === cls)) cls = classes[0].cls;
+    lastCls = cls;
+    /* 1–4 класи — окремі бланки першого циклу (js/certs14.js) */
+    if (cls <= 4) {
+      if (!window.Certs14Module) await ctx.loadScript('js/certs14.js');
+      if (!C14) C14 = window.Certs14Module(ctx);
+      return C14.render(cls, yearArg, perArg, classes);
+    }
     const year = +(yearArg || (S && S.cls === cls && S.year) || curYear());
     $app.innerHTML = `<div class="loader"><span></span></div>`;
     if (!S || S.cls !== cls || S.year !== year) await load(cls, year);
@@ -418,7 +426,8 @@ window.CertsModule = function (ctx) {
       @page { size: ${fmt === 'a4' ? 'A4 portrait' : 'A4 landscape'}; margin: 0; }</style></head><body>${sheets}</body></html>`;
   }
 
-  return { render, flush, CERT_CSS: () => CERT_CSS, pages: s => pages(s) };
+  const flushAll = () => { flush(); if (C14) C14.flush(); };
+  return { render, flush: flushAll, CERT_CSS: () => CERT_CSS, pages: s => pages(s) };
 };
 
 /* стилі друкованого свідоцтва (також для попереднього перегляду) */

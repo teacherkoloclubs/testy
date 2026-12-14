@@ -66,7 +66,7 @@
           if (d.disabled) { await auth.signOut(); return authCb(null, 'Доступ вчителя вимкнено. Зверніться до адміністратора.'); }
           me = d.pending
             ? { uid: u.uid, role: 'pending', name: d.name, email: d.email }
-            : { uid: u.uid, role: 'teacher', name: d.name, email: d.email, subjects: d.subjects || [], classes: (d.classes || []).map(Number), schedName: d.schedName || '' };
+            : { uid: u.uid, role: 'teacher', name: d.name, email: d.email, subjects: d.subjects || [], classes: (d.classes || []).map(Number), schedName: d.schedName || '', homeroom: d.homeroom ? Number(d.homeroom) : null, director: !!d.director };
           return authCb(me);
         }
         me = { uid: u.uid, role: 'student', name: d.name, cls: d.cls, login: d.login };
