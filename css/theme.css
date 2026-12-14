@@ -976,3 +976,4 @@ body.fs-fake-lock { overflow: hidden; }
 .cf-lv.lv-В { background: #DCFCE7; color: #15803D; } .cf-lv.lv-Д { background: #DBEAFE; color: #1D4ED8; }
 .cf-lv.lv-С { background: #FEF3C7; color: #B45309; } .cf-lv.lv-П { background: #FEE2E2; color: #B91C1C; }
 .cf-st .cf-dec14 { min-width: 220px; }
+.cf-headchk { margin-bottom: 12px; } .cf-headchk.warn { background: #FFFBEB; border-left: 4px solid #F59E0B; }

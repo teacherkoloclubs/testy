@@ -6,6 +6,7 @@
    або A4 по сторінці. Модуль підключається з app.js: window.CertsModule(ctx).
    ====================================================================== */
 window.CertsModule = function (ctx) {
+  const DEFAULT_SCHOOL = 'Андріївська філія Михайло-Коцюбинського ліцею';
   const { esc, modal, toast, Store, printHtml } = ctx;
 
   /* ---------- довідники ---------- */
@@ -57,7 +58,7 @@ window.CertsModule = function (ctx) {
   const eff = k => {
     const d = S.doc, sc = S.school || {};
     if (d[k]) return d[k];
-    if (k === 'school') return sc.name || '';
+    if (k === 'school') return sc.name || DEFAULT_SCHOOL; /* назва закладу за замовчуванням, поки адміністратор не задасть свою */
     if (k === 'founder') return sc.founder || '';
     if (k === 'director') return sc.director ? shortName(sc.director) : '';
     if (k === 'teacher') { const h = (sc.homerooms || {})[S.cls]; return h ? shortName(h) : ''; }
@@ -321,7 +322,11 @@ window.CertsModule = function (ctx) {
   /* ---- вкладка «Друк» ---- */
   function tabPrint(body, classes) {
     const all = S.students, ready = all.filter(s => stu(s.uid).ready);
-    body.innerHTML = `
+    /* шапку бланка видно й можна виправити просто тут */
+    const HEAD = [['school', 'Повне найменування закладу освіти'], ['founder', 'Найменування засновника; населений пункт']];
+    const headCard = `<div class="card pad cf-headchk ${HEAD.some(([k]) => !eff(k)) ? 'warn' : ''}"><h3 class="rs-h" style="margin-top:0">${HEAD.some(([k]) => !eff(k)) ? '⚠ Заповніть шапку бланка' : 'Шапка бланка'}</h3>
+      <div class="cf-form">${HEAD.map(([k, t]) => `<div class="field"><label>${t}${S.role.admin ? ' <small>· спільне для всіх класів</small>' : ''}</label><input class="input" data-hp="${k}" value="${esc(eff(k))}" maxlength="200" placeholder="${k === 'founder' ? 'наприклад: … селищна рада; с. Андріївка' : ''}"></div>`).join('')}</div></div>`;
+    body.innerHTML = headCard + `
       <div class="card pad"><h3 class="rs-h" style="margin-top:0">Що друкувати</h3>
         <div class="cf-popt">
           <label><input type="radio" name="who" value="ready" ${ready.length ? 'checked' : ''}> Лише готові (${ready.length})</label>
@@ -345,6 +350,12 @@ window.CertsModule = function (ctx) {
     const prev = () => { const s = who()[0] || all[0]; const box = body.querySelector('#cfPrev');
       box.innerHTML = `<div class="cf-mini"><iframe title="Попередній перегляд свідоцтва"></iframe></div><p class="muted c">Попередній перегляд: ${esc(stu(s.uid).fio || s.name)}</p>`;
       const fr = box.querySelector('iframe'); fr.srcdoc = printDoc([s], 'booklet', 'duplex').replace('<body>', '<body style="background:#E5E7EB;padding:4mm;display:grid;gap:4mm;justify-content:center">').replace('.sheet{', '.sheet{box-shadow:0 2px 10px rgba(0,0,0,.2);background:#fff;'); };
+    body.querySelectorAll('[data-hp]').forEach(el => el.onchange = async () => {
+      const k = el.dataset.hp, v = el.value.trim();
+      if (S.role.admin) { try { await Store.saveSchool({ [k === 'school' ? 'name' : k]: v }); S.school[k === 'school' ? 'name' : k] = v; patch(k, ''); toast('Збережено для всіх класів'); } catch (e) { toast('Не збережено: ' + e.message); return; } }
+      else patch(k, v);
+      tabPrint(body, classes);
+    });
     body.querySelectorAll('[name=who],[name=fmt],#cfOne').forEach(el => el.onchange = prev);
     body.querySelectorAll('[data-pr]').forEach(b => b.onclick = async () => {
       await flush(); const list = who(); if (!list.length) { toast('Немає учнів для друку'); return; }
@@ -445,6 +456,7 @@ body{font-family:Manrope,Arial,sans-serif;color:#1F2937;-webkit-print-color-adju
 .pg>*:not(.deco){position:relative;z-index:1}
 .cover .org{margin-left:40mm;text-align:right}
 .ln{border-bottom:.3mm solid #374151;min-height:5mm;padding:0 1mm;display:flex;align-items:flex-end}
+.who .ln,.pair .ln{justify-content:center}.who .lbl{text-align:center}
 .ln.big{min-height:7mm;font-size:12pt;font-weight:800}
 .ln .v{font-weight:700}
 .cap{font-size:6.2pt;font-style:italic;color:#4B5563;text-align:center;margin:.6mm 0 2mm}

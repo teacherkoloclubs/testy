@@ -11,6 +11,7 @@
    Одне свідоцтво на навчальний рік: документ certs/{клас}_{рік}.
    ====================================================================== */
 window.Certs14Module = function (ctx) {
+  const DEFAULT_SCHOOL = 'Андріївська філія Михайло-Коцюбинського ліцею';
   const { esc, toast, Store, printHtml } = ctx;
   const PERIODS = [['s1', 'І семестр'], ['s2', 'ІІ семестр'], ['y', 'Річна']];
   const LEVELS = ['В', 'Д', 'С', 'П'];
@@ -87,7 +88,7 @@ window.Certs14Module = function (ctx) {
   const eff = k => {
     const d = S.doc, sc = S.school || {};
     if (d[k]) return d[k];
-    if (k === 'school') return sc.name || '';
+    if (k === 'school') return sc.name || DEFAULT_SCHOOL; /* назва закладу за замовчуванням, поки адміністратор не задасть свою */
     if (k === 'director') return sc.director ? shortName(sc.director) : '';
     if (k === 'teacher') { const h = (sc.homerooms || {})[S.cls]; return h ? shortName(h) : ''; }
     return '';
@@ -262,7 +263,11 @@ window.Certs14Module = function (ctx) {
   /* ---- «Друк» ---- */
   function tabPrint(body, classes) {
     const all = S.students, ready = all.filter(s => stu(s.uid).ready);
-    body.innerHTML = `
+    /* шапку бланка видно й можна виправити просто тут */
+    const HEAD = [['school', 'Повне найменування закладу освіти']];
+    const headCard = `<div class="card pad cf-headchk ${HEAD.some(([k]) => !eff(k)) ? 'warn' : ''}"><h3 class="rs-h" style="margin-top:0">${HEAD.some(([k]) => !eff(k)) ? '⚠ Заповніть шапку бланка' : 'Шапка бланка'}</h3>
+      <div class="cf-form">${HEAD.map(([k, t]) => `<div class="field"><label>${t}${S.role.admin ? ' <small>· спільне для всіх класів</small>' : ''}</label><input class="input" data-hp="${k}" value="${esc(eff(k))}" maxlength="200" placeholder="${k === 'founder' ? 'наприклад: … селищна рада; с. Андріївка' : ''}"></div>`).join('')}</div></div>`;
+    body.innerHTML = headCard + `
       <div class="card pad"><h3 class="rs-h" style="margin-top:0">Що друкувати</h3>
         <div class="cf-popt">
           <label><input type="radio" name="who" value="ready" ${ready.length ? 'checked' : ''}> Лише готові (${ready.length})</label>
@@ -291,6 +296,12 @@ window.Certs14Module = function (ctx) {
       const html = await build([s], 'a4list', opt());
       box.querySelector('iframe').srcdoc = html.replace('<body>', '<body style="background:#E5E7EB;padding:4mm;display:grid;gap:4mm;justify-content:center">').replace('.sheet{', '.sheet{box-shadow:0 2px 10px rgba(0,0,0,.2);background:#fff;');
     };
+    body.querySelectorAll('[data-hp]').forEach(el => el.onchange = async () => {
+      const k = el.dataset.hp, v = el.value.trim();
+      if (S.role.admin) { try { await Store.saveSchool({ [k === 'school' ? 'name' : k]: v }); S.school[k === 'school' ? 'name' : k] = v; patch(k, ''); toast('Збережено для всіх класів'); } catch (e) { toast('Не збережено: ' + e.message); return; } }
+      else patch(k, v);
+      tabPrint(body, classes);
+    });
     body.querySelectorAll('[name=who],[name=fmt],#cfOne,#cfDir').forEach(el => el.onchange = prev);
     body.querySelectorAll('[data-pr]').forEach(b => b.onclick = async () => {
       await flush(); const list = who(); if (!list.length) { toast('Немає учнів для друку'); return; }
