@@ -456,7 +456,7 @@ body{font-family:Manrope,Arial,sans-serif;color:#1F2937;-webkit-print-color-adju
 .pg>*:not(.deco){position:relative;z-index:1}
 .cover .org{margin-left:40mm;text-align:right}
 .ln{border-bottom:.3mm solid #374151;min-height:5mm;padding:0 1mm;display:flex;align-items:flex-end}
-.who .ln,.pair .ln{justify-content:center}.who .lbl{text-align:center}
+.who .ln,.pair .ln,.cover .org .ln{justify-content:center;text-align:center}.cover .org .cap{text-align:center!important}.who .lbl{text-align:center}
 .ln.big{min-height:7mm;font-size:12pt;font-weight:800}
 .ln .v{font-weight:700}
 .cap{font-size:6.2pt;font-style:italic;color:#4B5563;text-align:center;margin:.6mm 0 2mm}
