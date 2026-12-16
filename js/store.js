@@ -189,6 +189,13 @@
         await ref.set(r);
         return id;
       },
+      /* зірки в іграх: один документ на користувача, мапа «курс~урок~гра» → зірки */
+      async saveGameStars(map) {
+        const u = auth.currentUser; if (!u || !me) return;
+        await db.collection('gstars').doc(u.uid).set({ uid: u.uid, role: me.role, cls: me.cls != null ? +me.cls : null, name: me.name || '', s: map, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), atMs: Date.now() }, { merge: true });
+      },
+      async myGameStars() { const u = auth.currentUser; if (!u) return {}; const d = await db.collection('gstars').doc(u.uid).get(); return d.exists ? (d.data().s || {}) : {}; },
+      async classGameStars(cls) { const q = await db.collection('gstars').where('cls', '==', +cls).get(); return q.docs.map(d => d.data()).filter(x => x.role === 'student'); },
       async saveResult(r) {
         const u = auth.currentUser; if (!u) throw new Error('Немає входу');
         r.uid = u.uid;
@@ -341,7 +348,9 @@
       async signOut() { const o = get(); delete o.cls; put(o); emit(); },
       async saveResult(r) { const o = get(); o.res = (o.res || []).concat(Object.assign({ id: 'o' + Date.now(), uid: 'offline', atMs: Date.now() }, r)).slice(-500); put(o); },
       async myResults() { const o = get(); return (o.res || []).filter(r => +r.cls === +o.cls || r.cls == null); },
-      async clearResults() { const o = get(); o.res = []; put(o); }
+      async clearResults() { const o = get(); o.res = []; put(o); },
+      async saveGameStars(map) { const o = get(); o.gs = o.gs || {}; for (const k in map) o.gs[k] = Math.max(o.gs[k] || 0, +map[k] || 0); put(o); },
+      async myGameStars() { return get().gs || {}; }
     };
   }
 

@@ -56,6 +56,14 @@ service cloud.firestore {
         || (signedIn() && request.auth.uid == uid && resource.data.role == 'teacher' && resource.data.get('pending', false) == true);
     }
 
+    // Досягнення в іграх (зірки), документ gstars/{uid}: пише лише сам користувач (учень — зі своїм класом);
+    // бачать він сам, вчителі його класу та адміністратор. Це не оцінки.
+    match /gstars/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || teachesClass(resource.data.get('cls', -1)));
+      allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid
+        && (!isStudent() || request.resource.data.cls == me().cls);
+    }
+
     // Свідоцтва досягнень 5–9 класів: документ {клас}_{навчальний рік}.
     // Бачать і заповнюють лише вчителі цього класу та адміністратор; учні — не мають доступу.
     // Класний керівник (users/{uid}.homeroom, призначає адміністратор) змінює все;

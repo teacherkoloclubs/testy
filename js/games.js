@@ -5,7 +5,13 @@
      word   — «Склади слово»:    { type:'word', h, words:[[СЛОВО, підказка], …] }
      catch  — «Лови правильне»:  { type:'catch', h, q, good:[…], bad:[…], goal }
      odd    — «Знайди зайве»:    { type:'odd', h, rounds:[[[4 варіанти], індекс зайвого, пояснення], …] }
-     speed  — «Так чи ні»:       { type:'speed', h, items:[[твердження, true|false], …], seconds } */
+     speed  — «Так чи ні»:       { type:'speed', h, items:[[твердження, true|false], …], seconds }
+   Анімовані ігри й симуляція (складність — за класом курсу, рівень 1–4):
+     sort   — «Розклади по кошиках»: { type:'sort', h, bins:[[емодзі, назва], …], items:[[текст, № кошика], …] }
+     order  — «Що спочатку?»:        { type:'order', h, q, steps:[крок1, крок2, …] } (кроки — у правильному порядку)
+     robot  — «Робот-помічник» (симуляція): { type:'robot', h, task, hero, item, bad, goal }
+       1–2 кл. — керування стрілками напряму; 3–4 кл. — спершу складають програму, потім запускають;
+       4 кл. — ще й команда «повтори ×2». Поле генерується так, що завдання завжди можна виконати. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pl = (n, a, b, c) => { const m = n % 100, k = n % 10; return n + ' ' + (m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c); };
@@ -16,8 +22,28 @@
     word: { icon: '🔤', name: 'Склади слово', about: 'Прочитай підказку й склади слово з літер.' },
     catch: { icon: '🎈', name: 'Лови правильне', about: 'Натискай лише на кульки з правильними словами.' },
     odd: { icon: '🔍', name: 'Знайди зайве', about: 'У кожному рядку одне слово зайве. Знайди його!' },
-    speed: { icon: '⚡', name: 'Так чи ні?', about: 'Встигни відповісти на якомога більше тверджень.' }
+    speed: { icon: '⚡', name: 'Так чи ні?', about: 'Встигни відповісти на якомога більше тверджень.' },
+    sort: { icon: '🧺', name: 'Розклади по кошиках', about: 'Кожну картку поклади в правильний кошик.' },
+    order: { icon: '🚂', name: 'Що спочатку?', about: 'Збери потяг: вибирай кроки по черзі — від першого до останнього.' },
+    robot: { icon: '🤖', name: 'Робот-помічник', about: 'Проведи робота до мети й збери все потрібне. Обходь перешкоди!' }
   };
+  const LVL_TXT = { 1: 'легкий рівень · 1 клас', 2: 'рівень 2 класу', 3: 'рівень 3 класу', 4: 'складний рівень · 4 клас' };
+  /* конфеті без бібліотек */
+  function confetti(host) {
+    const box = document.createElement('div'); box.className = 'g-confetti';
+    const col = ['#FF7A59', '#2BB673', '#3B82F6', '#A855F7', '#FFB020', '#EC4899'];
+    for (let i = 0; i < 36; i++) { const e = document.createElement('i'); e.style.left = Math.random() * 100 + '%'; e.style.background = col[i % col.length]; e.style.animationDelay = (Math.random() * .4) + 's'; e.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(e); }
+    host.appendChild(box); setTimeout(() => box.remove(), 2200);
+  }
+  /* летить картка з точки A в точку B (анімація) */
+  function fly(el, target, cb) {
+    const a = el.getBoundingClientRect(), b = target.getBoundingClientRect();
+    const c = el.cloneNode(true); c.classList.add('g-fly');
+    Object.assign(c.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    document.body.appendChild(c);
+    requestAnimationFrame(() => { c.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.25)`; c.style.opacity = '.2'; });
+    setTimeout(() => { c.remove(); cb && cb(); }, 480);
+  }
 
   /* короткі звуки без файлів */
   let actx = null;
@@ -207,6 +233,205 @@
         done(r >= 0.9 ? 3 : r >= 0.65 ? 2 : right ? 1 : 0, `Правильно: ${right} з ${items.length}${i < items.length ? ' (час вийшов)' : ''}.`);
       }
       return () => clearInterval(timer);
+    },
+
+    /* ---------- «Розклади по кошиках» ---------- */
+    sort(stage, g, done, ctx) {
+      const L = ctx.lvl, n = [0, 5, 6, 8, 10][L] || 8;
+      const bins = g.bins.slice(0, L <= 2 ? 2 : 3).map((b, i) => ({ e: b[0], t: b[1], i }));
+      const pool = shuffle(g.items.filter(x => x[1] < bins.length)).slice(0, n);
+      let k = 0, mistakes = 0, over = false, left = L >= 4 ? 75 : 0, timer = null;
+      stage.innerHTML = `<div class="g-bar"><span>Картка <b id="sK">1</b> з ${pool.length}</span>${left ? `<span>⏱ <b id="sTm">${left}</b> с</span>` : ''}<span>Помилок: <b id="sMs">0</b></span></div>
+        <div class="srt-stage"><div class="srt-drop" id="sDrop"></div></div>
+        <div class="srt-bins c${bins.length}">${bins.map(b => `<button class="srt-bin" data-b="${b.i}"><span class="sb-e">${esc(b.e)}</span><span class="sb-t">${esc(b.t)}</span><span class="sb-n">0</span></button>`).join('')}</div>
+        <p class="g-hint">${L <= 2 ? 'Натисни на кошик, куди треба покласти картку.' : 'Натисни на потрібний кошик або перетягни картку.'}</p>`;
+      const drop = stage.querySelector('#sDrop');
+      const binEls = [...stage.querySelectorAll('.srt-bin')];
+      const counts = bins.map(() => 0);
+      function show() {
+        if (k >= pool.length) return finish();
+        stage.querySelector('#sK').textContent = k + 1;
+        drop.innerHTML = `<div class="srt-card">${esc(pool[k][0])}</div>`;
+        const card = drop.firstChild;
+        /* перетягування пальцем або мишею */
+        card.onpointerdown = e => {
+          if (over) return; card.setPointerCapture(e.pointerId);
+          const x0 = e.clientX, y0 = e.clientY; card.classList.add('drag');
+          card.onpointermove = ev => { card.style.transform = `translate(${ev.clientX - x0}px, ${ev.clientY - y0}px) rotate(${(ev.clientX - x0) / 30}deg)`; };
+          card.onpointerup = ev => {
+            card.onpointermove = card.onpointerup = null; card.classList.remove('drag');
+            const hit = binEls.find(b => { const r = b.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; });
+            card.style.transform = '';
+            if (hit) choose(+hit.dataset.b);
+          };
+        };
+      }
+      function choose(bi) {
+        if (over || k >= pool.length) return;
+        const card = drop.querySelector('.srt-card'); if (!card) return;
+        const right = pool[k][1], bin = binEls[bi];
+        if (bi === right) {
+          beep(true); counts[bi]++; bin.querySelector('.sb-n').textContent = counts[bi];
+          bin.classList.remove('pop'); void bin.offsetWidth; bin.classList.add('pop');
+          card.style.visibility = 'hidden';
+          fly(card, bin, () => { k++; show(); });
+        } else {
+          beep(false); mistakes++; stage.querySelector('#sMs').textContent = mistakes;
+          card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+          bin.classList.add('no'); setTimeout(() => bin.classList.remove('no'), 500);
+          if (L <= 2) { binEls[right].classList.add('hint'); setTimeout(() => binEls[right].classList.remove('hint'), 1400); }
+        }
+      }
+      binEls.forEach(b => b.onclick = () => choose(+b.dataset.b));
+      if (left) timer = setInterval(() => { left--; const t = stage.querySelector('#sTm'); if (!t) return clearInterval(timer); t.textContent = left; if (left <= 0) finish(true); }, 1000);
+      function finish(late) {
+        if (over) return; over = true; clearInterval(timer);
+        confetti(stage);
+        const st = late ? (k >= pool.length * .6 ? 1 : 0) : mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+        setTimeout(() => done(st, late ? `Час вийшов: розкладено ${k} з ${pool.length}.` : `Усі картки розкладено! Помилок: ${mistakes}.`), 700);
+      }
+      show();
+      return () => { over = true; clearInterval(timer); };
+    },
+
+    /* ---------- «Що спочатку?» — збираємо потяг з кроків ---------- */
+    order(stage, g, done, ctx) {
+      const L = ctx.lvl, n = Math.min(g.steps.length, [0, 3, 4, 5, 6][L] || 5);
+      /* для менших — перші кроки; послідовність лишається правильною */
+      const steps = g.steps.slice(0, n);
+      const hero = L <= 2 ? '🚂' : '🚀';
+      let next = 0, mistakes = 0;
+      stage.innerHTML = `<div class="g-bar"><span>${esc(g.q || 'Розстав по порядку')}</span><span>Помилок: <b id="oMs">0</b></span></div>
+        <div class="ord-track"><div class="ord-rail"></div><span class="ord-hero" id="oHero">${hero}</span>
+          ${steps.map((_, i) => `<div class="ord-slot" data-s="${i}"><b>${i + 1}</b><span></span></div>`).join('')}<span class="ord-flag">🏁</span></div>
+        <div class="ord-cards">${shuffle(steps.map((t, i) => ({ t, i }))).map(o => `<button class="ord-card" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div>
+        <p class="g-hint">Натискай картки по черзі: що робимо першим, що другим…</p>`;
+      const slots = [...stage.querySelectorAll('.ord-slot')], heroEl = stage.querySelector('#oHero');
+      const moveHero = i => { const t = stage.querySelector('.ord-track').getBoundingClientRect(), r = (i < slots.length ? slots[i] : stage.querySelector('.ord-flag')).getBoundingClientRect(); heroEl.style.transform = `translateX(${r.left - t.left + r.width / 2 - 18}px)`; };
+      requestAnimationFrame(() => moveHero(0));
+      stage.querySelectorAll('.ord-card').forEach(b => b.onclick = () => {
+        if (b.disabled) return;
+        if (+b.dataset.i === next) {
+          beep(true); b.disabled = true;
+          const slot = slots[next];
+          fly(b, slot, () => { slot.classList.add('on'); slot.querySelector('span').textContent = steps[+b.dataset.i]; b.classList.add('gone'); });
+          next++; setTimeout(() => moveHero(next), 260);
+          if (next === steps.length) setTimeout(() => { heroEl.classList.add('go'); confetti(stage); setTimeout(() => done(mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1, `Потяг дійшов до фінішу! Помилок: ${mistakes}.`), 1100); }, 700);
+        } else {
+          beep(false); mistakes++; stage.querySelector('#oMs').textContent = mistakes;
+          b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+          if (L <= 2 && mistakes % 2 === 0) { const h = stage.querySelector(`.ord-card[data-i="${next}"]`); h && h.classList.add('hint'); setTimeout(() => h && h.classList.remove('hint'), 1300); }
+        }
+      });
+      const onR = () => moveHero(next); window.addEventListener('resize', onR);
+      return () => window.removeEventListener('resize', onR);
+    },
+
+    /* ---------- «Робот-помічник» — симуляція виконавця на клітчастому полі ---------- */
+    robot(stage, g, done, ctx) {
+      const L = ctx.lvl;
+      const N = [0, 4, 5, 6, 6][L], ROUNDS = L <= 1 ? 2 : 3;
+      const nItems = [0, 1, 2, 2, 3][L], nBad = [0, 1, 3, 5, 7][L];
+      const PROG = L >= 3, REP = L >= 4;
+      const D = { u: [0, -1, '⬆️'], d: [0, 1, '⬇️'], l: [-1, 0, '⬅️'], r: [1, 0, '➡️'] };
+      let round = 0, mistakes = 0, over = false, timers = [];
+      const later = (f, ms) => timers.push(setTimeout(f, ms));
+      /* поле, де мету й усі предмети завжди можна досягти */
+      function makeField() {
+        for (let tries = 0; tries < 300; tries++) {
+          const cells = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) cells.push([x, y]);
+          const sh = shuffle(cells), start = sh[0], goal = sh[1];
+          if (Math.abs(start[0] - goal[0]) + Math.abs(start[1] - goal[1]) < N - 1) continue;
+          const items = sh.slice(2, 2 + nItems), bad = sh.slice(2 + nItems, 2 + nItems + nBad);
+          const block = new Set(bad.map(c => c + ''));
+          const seen = new Set([start + '']), q = [start];
+          while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of Object.values(D)) { const nx = x + dx, ny = y + dy, k = [nx, ny] + ''; if (nx < 0 || ny < 0 || nx >= N || ny >= N || block.has(k) || seen.has(k)) continue; seen.add(k); q.push([nx, ny]); } }
+          if (seen.has(goal + '') && items.every(c => seen.has(c + ''))) return { start, goal, items, bad };
+        }
+        return { start: [0, 0], goal: [N - 1, N - 1], items: [], bad: [] };
+      }
+      let F, pos, got, prog;
+      function draw() {
+        F = makeField(); pos = F.start.slice(); got = new Set(); prog = [];
+        stage.innerHTML = `<div class="g-bar"><span>Завдання <b>${round + 1}</b> з ${ROUNDS}</span><span>Помилок: <b id="rMs">${mistakes}</b></span></div>
+          <p class="rb-task">${esc(g.task || 'Збери все й дійди до мети')}: ${nItems ? `збери ${esc(g.item || '⭐')} ×${nItems} і ` : ''}дійди до ${esc(g.goal || '🏁')}${nBad ? `, обходь ${esc(g.bad || '🪨')}` : ''}.</p>
+          <div class="rb-wrap"><div class="rb-grid" style="--n:${N}">${Array.from({ length: N * N }, (_, i) => `<div class="rb-cell" data-c="${i % N},${Math.floor(i / N)}"></div>`).join('')}
+            <span class="rb-hero" id="rHero">${esc(g.hero || '🤖')}</span></div>
+            <div class="rb-ctl">${PROG ? `<div class="rb-prog" id="rProg"><span class="muted">Програма порожня — додай команди</span></div>` : ''}
+              <div class="rb-pad"><span></span><button data-d="u">⬆️</button><span></span><button data-d="l">⬅️</button><button data-d="d">⬇️</button><button data-d="r">➡️</button></div>
+              ${PROG ? `<div class="rb-run">${REP ? '<button class="btn light sm" id="rRep" title="Повторити останню команду ще раз">🔁 ×2</button>' : ''}<button class="btn light sm" id="rDel">⌫ Стерти</button><button class="btn brand" id="rGo">▶ Запустити</button></div>` : ''}</div></div>
+          <p class="g-hint">${PROG ? 'Склади програму з команд, потім натисни «Запустити». Робот виконає команди по черзі.' : 'Натискай стрілки — робот одразу зробить крок.'}</p>`;
+        F.items.forEach(c => cellAt(c).innerHTML = `<span class="rb-item">${esc(g.item || '⭐')}</span>`);
+        F.bad.forEach(c => cellAt(c).innerHTML = `<span class="rb-bad">${esc(g.bad || '🪨')}</span>`);
+        cellAt(F.goal).innerHTML = `<span class="rb-goal">${esc(g.goal || '🏁')}</span>`;
+        place(false);
+        stage.querySelectorAll('.rb-pad button').forEach(b => b.onclick = () => PROG ? add(b.dataset.d) : step(b.dataset.d));
+        if (PROG) {
+          stage.querySelector('#rDel').onclick = () => { prog.pop(); showProg(); };
+          stage.querySelector('#rGo').onclick = run;
+          const rp = stage.querySelector('#rRep'); if (rp) rp.onclick = () => { if (prog.length) { prog[prog.length - 1].n = Math.min(4, (prog[prog.length - 1].n || 1) * 2); showProg(); } };
+        }
+      }
+      const cellAt = c => stage.querySelector(`.rb-cell[data-c="${c[0]},${c[1]}"]`);
+      function place(anim) { const h = stage.querySelector('#rHero'); if (!h) return; h.style.transition = anim ? '' : 'none'; h.style.transform = `translate(${pos[0] * 100}%, ${pos[1] * 100}%)`; }
+      function add(d) { if (prog.length >= 20) return; prog.push({ d, n: 1 }); showProg(); }
+      function showProg() {
+        const el = stage.querySelector('#rProg'); if (!el) return;
+        el.innerHTML = prog.length ? prog.map((c, i) => `<span class="rb-cmd" data-i="${i}">${D[c.d][2]}${c.n > 1 ? `<sub>×${c.n}</sub>` : ''}</span>`).join('') : '<span class="muted">Програма порожня — додай команди</span>';
+      }
+      /* один крок; повертає 'ok' | 'bad' | 'win' */
+      function step(d) {
+        if (over) return 'stop';
+        const nx = pos[0] + D[d][0], ny = pos[1] + D[d][1];
+        const hero = stage.querySelector('#rHero');
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N || F.bad.some(c => c[0] === nx && c[1] === ny)) {
+          beep(false); mistakes++; stage.querySelector('#rMs').textContent = mistakes;
+          hero.classList.remove('bump'); void hero.offsetWidth; hero.classList.add('bump');
+          return 'bad';
+        }
+        pos = [nx, ny]; place(true);
+        const it = F.items.findIndex(c => c[0] === nx && c[1] === ny);
+        if (it >= 0 && !got.has(it)) { got.add(it); beep(true); const e = cellAt(F.items[it]).querySelector('.rb-item'); e && e.classList.add('taken'); }
+        if (nx === F.goal[0] && ny === F.goal[1]) {
+          if (got.size === F.items.length) { win(); return 'win'; }
+          if (!PROG) { const g2 = cellAt(F.goal).querySelector('.rb-goal'); g2.classList.remove('wait'); void g2.offsetWidth; g2.classList.add('wait'); }
+        }
+        return 'ok';
+      }
+      function run() {
+        if (!prog.length) return;
+        const seq = prog.flatMap(c => Array(c.n || 1).fill(c.d));
+        stage.querySelectorAll('.rb-ctl button').forEach(b => b.disabled = true);
+        pos = F.start.slice(); got = new Set(); place(false);
+        F.items.forEach(c => { const e = cellAt(c).querySelector('.rb-item'); e && e.classList.remove('taken'); });
+        let i = 0;
+        const tick = () => {
+          if (over) return;
+          stage.querySelectorAll('.rb-cmd').forEach(e => e.classList.remove('now'));
+          let acc = 0; const ci = prog.findIndex(c => (acc += (c.n || 1)) > i); const ce = stage.querySelector(`.rb-cmd[data-i="${ci}"]`); ce && ce.classList.add('now');
+          const r = step(seq[i]); i++;
+          if (r === 'win') return;
+          if (r === 'bad' || i >= seq.length) {
+            later(() => {
+              stage.querySelectorAll('.rb-ctl button').forEach(b => b.disabled = false);
+              const msg = stage.querySelector('.g-hint'); if (msg) msg.innerHTML = r === 'bad' ? '🛠 Робот наткнувся на перешкоду. Виправ програму й запусти знову.' : '🤔 Робот зупинився, але завдання ще не виконано. Додай команди або виправ програму.';
+              if (r !== 'bad') { mistakes++; stage.querySelector('#rMs').textContent = mistakes; }
+            }, 450);
+            return;
+          }
+          later(tick, 430);
+        };
+        tick();
+      }
+      function win() {
+        over = true; beep(true); confetti(stage);
+        stage.querySelector('#rHero').classList.add('happy');
+        later(() => { round++; if (round < ROUNDS) { over = false; draw(); } else done(mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1, `Робот виконав усі ${pl(ROUNDS, 'завдання', 'завдання', 'завдань')}! Помилок: ${mistakes}.`); }, 1300);
+      }
+      const key = e => { if (over) return; const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]; if (!d) return; e.preventDefault(); PROG ? add(d) : step(d); };
+      document.addEventListener('keydown', key);
+      draw();
+      return () => { over = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); };
     }
   };
 
@@ -220,12 +445,13 @@
     has(course, lid) { const G = window.GAMES && window.GAMES[course]; return !!(G && G[lid] && G[lid].length); },
     list(course, lid) { return (window.GAMES && window.GAMES[course] && window.GAMES[course][lid]) || []; },
     stars: getStars,
+    TYPES: Object.keys(META),
     /* меню ігор уроку */
     menu(box, o) {
       const games = this.list(o.course, o.lesson);
       box.innerHTML = `<div class="games-menu">${games.map((g, i) => {
         const m = META[g.type] || { icon: '🎮', name: 'Гра', about: '' };
-        return `<a class="card game-card" href="${o.href(i)}" style="--gc:${['#FF7A59', '#2BB673', '#3B82F6', '#A855F7', '#FFB020'][i % 5]}">
+        return `<a class="card game-card ${['sort', 'order', 'robot'].includes(g.type) ? 'anim' : ''}" href="${o.href(i)}" style="--gc:${['#FF7A59', '#2BB673', '#3B82F6', '#A855F7', '#FFB020', '#EC4899'][i % 6]}">
           <span class="gc-ico">${m.icon}</span><h3>${esc(g.h || m.name)}</h3><p>${esc(m.about)}</p>${starsHtml(getStars(o, i))}<span class="btn brand sm">Грати ▶</span></a>`;
       }).join('')}</div>`;
     },
@@ -237,17 +463,19 @@
       let stop = null;
       const start = () => {
         if (stop) stop();
-        box.innerHTML = `<div class="card game-play"><div class="gp-head"><span class="gc-ico">${m.icon}</span><div><h2>${esc(g.h || m.name)}</h2><p class="muted">${esc(m.about)}</p></div></div><div class="gp-stage" id="gpStage"></div></div>`;
+        box.innerHTML = `<div class="card game-play"><div class="gp-head"><span class="gc-ico">${m.icon}</span><div><h2>${esc(g.h || m.name)}</h2><p class="muted">${esc(m.about)}${['sort', 'order', 'robot'].includes(g.type) && o.lvl ? ` <span class="g-lvl">${LVL_TXT[o.lvl] || ''}</span>` : ''}</p></div></div><div class="gp-stage" id="gpStage"></div></div>`;
         const stage = box.querySelector('#gpStage');
         stop = PLAY[g.type](stage, g, (stars, text) => {
           stop = null;
+          const best = Math.max(stars, getStars(o, gi));
           setStars(o, gi, stars);
+          if (o.onStars) try { o.onStars(gi, best, g.type); } catch (e) { /* зірки збережено локально */ }
           const next = gi + 1 < games.length;
           stage.innerHTML = `<div class="g-result"><div class="gr-emoji">${stars >= 3 ? '🏆' : stars === 2 ? '🎉' : stars === 1 ? '👍' : '💪'}</div>
             ${starsHtml(stars)}<h3>${stars >= 3 ? 'Чудово!' : stars === 2 ? 'Молодець!' : stars === 1 ? 'Непогано!' : 'Спробуй ще!'}</h3><p>${esc(text)}</p>
             <div class="gr-btns"><button class="btn light" id="grAgain">🔁 Ще раз</button>${next ? `<a class="btn brand" href="${o.href(gi + 1)}">Наступна гра ▶</a>` : `<a class="btn brand" href="${o.menuHref}">🎮 Усі ігри</a>`}</div></div>`;
           stage.querySelector('#grAgain').onclick = start;
-        }) || null;
+        }, { lvl: o.lvl || 2 }) || null;
       };
       start();
       return { destroy() { if (stop) stop(); } };

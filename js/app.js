@@ -182,11 +182,11 @@
     top.hidden = !user;
     if (!user) return;
     const links = isAdmin()
-      ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
-      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().length || user.homeroom ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
+      ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/teacher/games', '🏆'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
+      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().length || user.homeroom ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ...(myClasses().some(k => k.cls <= 4) ? [['#/teacher/games', '🏆 Ігри']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
       : user.role === 'pending' ? []
-      : user.offline ? [['#/', 'Предмети'], ['#/my', 'Результати на цьому комп’ютері']]
-      : [['#/', 'Мої предмети'], ['#/my', 'Мої результати'], ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']];
+      : user.offline ? [['#/', 'Предмети'], ['#/my', 'Результати на цьому комп’ютері'], ...(+user.cls <= 4 ? [['#/achievements', '🏆 Досягнення']] : [])]
+      : [['#/', 'Мої предмети'], ['#/my', 'Мої результати'], ...(+user.cls <= 4 ? [['#/achievements', '🏆 Досягнення']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']];
     const h = location.hash || '#/';
     document.getElementById('topnav').innerHTML = links.map(([href, t]) =>
       `<a href="${href}" class="${(href === '#/' ? (h === '#/' || h.startsWith('#/class') || h.startsWith('#/course')) : h.startsWith(href)) ? 'active' : ''}">${t}</a>`).join('');
@@ -678,7 +678,8 @@
         ['Не виходь з повного екрана й не перемикай вкладки: кожен вихід бачить вчитель, а після 3 виходів тест завершиться автоматично.', 'Якщо тест не зараховано, його можна пройти ще раз.', 'Перескласти зарахований тест можна лише з дозволу вчителя.']),
       sec('dz', '🏠', 'Домашнє завдання та ігри', '', [
         'Кнопка <b>🏠 Д/з</b> біля параграфа відкриває творче домашнє завдання.',
-        'Кнопка <b>🎮 Ігри</b> (у початковій школі) — повторення теми в ігровій формі.'], []),
+        'Кнопка <b>🎮 Ігри</b> (у початковій школі) — 6 ігор до кожного уроку: 3 класичні (наприклад, «Знайди пару», «Склади слово», «Так чи ні?») і 3 анімовані — «Розклади по кошиках», «Що спочатку?» та симуляція «Робот-помічник».',
+        'За кожну гру отримуєш від 1 до 3 ⭐. У розділі <b>🏆 Досягнення</b> видно всі твої зірки й медалі.'], ['Ігри стають складнішими від класу до класу: у 4 класі робота треба програмувати.']),
       sec('sim', '🧪', 'Симуляції та лабораторні роботи', 'Інтерактивні моделі й віртуальні досліди до розділів.', [
         'Відкрий <b>🧪 Симуляцію</b> на сторінці предмета — змінюй параметри й спостерігай, що відбувається.',
         'Виконай завдання під моделлю й перевір відповідь.',
@@ -746,6 +747,10 @@
         '<b>🌱 Особистісне зростання і коментарі</b> — розділи II–IV (цього року не обов’язкові; порожні поля друкуються для заповнення від руки).',
         '<b>🖨 Друк</b> — буклет A5 як у 1–2 класах (аркуш A4 з двох боків: прохід 1 — лицьові, прохід 2 — зворотні) або A4 по сторінці. Для PDF оберіть «Зберегти як PDF».'],
         ['Учні свідоцтв на порталі не бачать. Офіційний документ — підписане паперове свідоцтво.']),
+      sec('t-games', '🏆', 'Ігри й досягнення (1–4 класи)', 'Ігри до уроків і рейтинг класу.', [
+        'До кожного уроку початкової школи — <b>6 ігор</b>: 3 класичні й 3 анімовані («Розклади по кошиках», «Що спочатку?», симуляція «Робот-помічник»). Складність залежить від класу: у 1–2 кл. робот керується стрілками напряму, у 3 кл. — програмою, у 4 кл. — програмою з повторенням.',
+        'Відкрийте <b>🏆 Ігри</b> у верхньому меню — рейтинг класу за зірками, кількість ігор і медалі кожного учня; «Детально» — уроки й медалі учня.',
+        'Учень бачить лише <b>власні</b> досягнення. Рейтинг не оприлюднюйте перед класом — це не оцінки, а мотивація.'], []),
       sec('t-chat', '💬', 'Чат', 'Спілкування з учнями та адміністратором.', [
         'Відкрийте <b>💬 Чат</b>: особисті розмови з учнями згруповано за предметами.',
         '<b>Чат класу</b> — повідомлення для всього класу (оголошення, домашнє завдання).',
@@ -963,6 +968,7 @@
       if (p[0] === 'sims') return await renderSimList(p[1]);
       if (p[0] === 'sim') return await renderSim(p[1], p[2], p[3]);
       if (p[0] === 'my') return await renderMy(p[1]);
+      if (p[0] === 'achievements') return await renderAchievements();
       if (p[0] === 'games') return await renderGames(p[1], p[2], p[3]);
       if (p[0] === 'chat') return await renderChat(p[1], p[2], p[3]);
       if (p[0] === 'help') return renderHelp(p[1]);
@@ -975,6 +981,7 @@
         if (p[1] === 'teachers' && isAdmin()) return await renderTeachers();
         if (p[1] === 'schedule' && isAdmin()) return await renderScheduleAdmin();
         if (p[1] === 'certs') return await renderCerts(p[2], p[3], p[4]);
+        if (p[1] === 'games') return await renderClassGames(p[2]);
       }
       $app.innerHTML = `<div class="empty"><span class="e">🧭</span>Сторінку не знайдено. <a href="#/">На головну</a></div>`;
     } catch (e) {
@@ -1376,7 +1383,9 @@
     if (course.primary) document.body.classList.add('theme-primary');
     const lesson = course.sections.flatMap(s => s.lessons).find(l => l.id === lid);
     if (!lesson || !Games.has(id, lid)) throw new Error('Ігри до цього уроку не знайдено');
-    const o = { uid: user.uid, course: id, lesson: lid, href: i => `#/games/${id}/${lid}/${i}`, menuHref: `#/games/${id}/${lid}` };
+    const o = { uid: user.uid, course: id, lesson: lid, href: i => `#/games/${id}/${lid}/${i}`, menuHref: `#/games/${id}/${lid}`,
+      lvl: Math.min(4, Math.max(1, +meta.cls || 4)), /* складність ігор — за класом */
+      onStars: (gi, best) => { if (Store.saveGameStars && window.Achv) Store.saveGameStars({ [Achv.K(id, lid, gi)]: best }).catch(() => { /* зірки лишаються в браузері й дошлються зі сторінки досягнень */ }); } };
     const crumbs = `<div class="crumbs"><a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span>${gi != null ? `<a href="${o.menuHref}">Ігри</a><span>›</span><span>Гра ${+gi + 1}</span>` : '<span>Ігри</span>'}</div>`;
     $app.innerHTML = `${crumbs}
       <div class="page-head"><div><h1>🎮 ${esc(lesson.emoji || '')} ${esc(lesson.title)}</h1><p>Урок ${lesson.n} · ігри до уроку</p></div>
@@ -1385,6 +1394,87 @@
     const box = $app.querySelector('#gBox');
     if (gi == null) Games.menu(box, o);
     else view = Object.assign({ active: false }, Games.play(box, o, +gi));
+  }
+
+  /* ---------------- досягнення в іграх ---------------- */
+  /* курси з іграми для класу (тексти уроків для таблиць) */
+  async function gameCourses(cls) {
+    const k = CATALOG.find(c => +c.cls === +cls); if (!k) return [];
+    const out = [];
+    for (const sj of k.subjects) {
+      if (!sj.id || sj.archived || !courseExists(sj.id)) continue;
+      try { const c = await loadCourse(sj.id); if ((c.games || []).length) out.push({ id: sj.id, name: sj.name, icon: sj.icon, sections: c.sections.map(sec => ({ n: sec.n, title: sec.title, lessons: sec.lessons.map(l => ({ id: l.id, n: l.n, title: l.title, emoji: l.emoji })) })) }); } catch (e) { /* курс не завантажився */ }
+    }
+    return out;
+  }
+  const badgeHtml = b => `<div class="ach-badge ${b.done ? 'done' : ''}" title="${esc(b.desc)}"><span class="ab-ico">${b.icon}</span><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>
+    ${b.done ? '<span class="ab-ok">отримано ✔</span>' : `<span class="ab-bar"><i style="width:${Math.round(b.have / b.need * 100)}%"></i></span><span class="ab-p">${b.have} / ${b.need}</span>`}</div>`;
+  const starLine = (v, max) => `<span class="ach-sl"><i style="width:${max ? Math.round(v / max * 100) : 0}%"></i></span><b>${v}</b><small> / ${max} ⭐</small>`;
+
+  async function renderAchievements() {
+    if (user.role !== 'student') { location.hash = '#/teacher/games'; return; }
+    $app.innerHTML = `<div class="loader"><span></span></div>`;
+    const courses = await gameCourses(user.cls);
+    let server = {}; try { server = Store.myGameStars ? await Store.myGameStars() : {}; } catch (e) { /* немає зв’язку */ }
+    /* дошлемо зірки, що є лише в цьому браузері */
+    const local = window.Achv ? Achv.localStars(user.uid) : {}, diff = {};
+    for (const k in local) if ((local[k] || 0) > (server[k] || 0)) diff[k] = local[k];
+    if (Object.keys(diff).length && Store.saveGameStars) { try { await Store.saveGameStars(diff); } catch (e) { /* спробуємо наступного разу */ } }
+    const a = Achv.compute(Object.assign({}, server, diff), courses);
+    const pctAll = a.possible ? Math.round(a.total / a.possible * 100) : 0;
+    $app.innerHTML = `
+      <div class="page-head"><div><h1>🏆 Мої досягнення</h1><p>Грай в ігри до уроків, збирай зірки й отримуй медалі. ${user.offline ? 'В офлайн-версії досягнення зберігаються лише на цьому комп’ютері.' : 'Досягнення бачиш ти і твій учитель.'}</p></div></div>
+      <div class="ach-hero">
+        <div class="card ach-big"><span>⭐</span><div><b>${a.total}</b><small>зірок зібрано з ${a.possible}</small></div></div>
+        <div class="card ach-big"><span>🏅</span><div><b>${a.medals}</b><small>медалей з ${a.badges.length}</small></div></div>
+        <div class="card ach-big"><span>🎮</span><div><b>${a.played}</b><small>ігор зіграно</small></div></div>
+        <div class="card ach-big"><span>🏆</span><div><b>${a.masterLessons}</b><small>уроків «на відмінно»</small></div></div>
+      </div>
+      <div class="card pad ach-prog"><b>Загальний поступ: ${pctAll}%</b><span class="ach-sl big"><i style="width:${pctAll}%"></i></span></div>
+      <h2 class="rs-h">🏅 Медалі</h2>
+      <div class="ach-badges">${a.badges.slice().sort((x, y) => (y.done - x.done) || (y.have / y.need - x.have / x.need)).map(badgeHtml).join('')}</div>
+      ${a.courses.map(c => `<h2 class="rs-h">${esc(c.icon || '')} ${esc(c.name)} — ${c.total} / ${c.possible} ⭐</h2>
+        ${c.sections.map(sec => `<div class="card pad ach-sec"><h3>Розділ ${sec.n}. ${esc(sec.title)} ${sec.done ? '<span class="ach-tag">📚 підкорено</span>' : ''}</h3>
+          <div class="ach-lessons">${sec.lessons.map(l => `<a class="ach-les ${l.master ? 'master' : ''}" href="#/games/${c.id}/${l.id}"><span class="al-n">§${l.n}</span><span class="al-t">${esc(l.emoji || '')} ${esc(l.title)}</span>${starLine(l.stars, l.max)}${l.master ? '<span class="al-m">🏆</span>' : ''}</a>`).join('')}</div></div>`).join('')}`).join('') || '<div class="card empty"><span class="e">🎮</span>Для твого класу ще немає ігор.</div>'}`;
+  }
+
+  async function renderClassGames(clsArg) {
+    if (!isStaff()) { location.hash = '#/achievements'; return; }
+    const classes = (isAdmin() ? CATALOG.map(k => +k.cls) : myClasses().map(k => +k.cls)).filter(c => c >= 1 && c <= 4).filter((c, i, a) => a.indexOf(c) === i).sort((x, y) => x - y);
+    if (!classes.length) { $app.innerHTML = '<div class="card empty"><span class="e">🏆</span>Ігри й досягнення є для 1–4 класів. У вас немає таких класів.</div>'; return; }
+    const cls = classes.includes(+clsArg) ? +clsArg : classes[0];
+    $app.innerHTML = `<div class="loader"><span></span></div>`;
+    const [courses, docs, studs] = await Promise.all([gameCourses(cls), Store.classGameStars ? Store.classGameStars(cls).catch(() => []) : [], Store.listStudents().catch(() => [])]);
+    const byUid = {}; docs.forEach(d => { byUid[d.uid] = d; });
+    const rows = studs.filter(s => +s.cls === cls).map(s => { const d = byUid[s.uid] || {}; return { s, a: Achv.compute(d.s || {}, courses), at: d.atMs || 0 }; });
+    rows.sort((x, y) => y.a.total - x.a.total || y.a.medals - x.a.medals || x.s.name.localeCompare(y.s.name, 'uk'));
+    const fmtD = ms => ms ? new Date(ms).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' }) : '—';
+    const active = rows.filter(r => r.a.played).length;
+    const possible = rows[0] ? rows[0].a.possible : 0;
+    let place = 0, prev = null;
+    $app.innerHTML = `
+      <div class="page-head"><div><h1>🏆 Ігри й досягнення класу</h1><p>Рейтинг за зірками в іграх до уроків. Його бачите лише ви: учень бачить тільки власні досягнення. Це не оцінки.</p></div></div>
+      <div class="toolbar"><div class="fchips">${classes.map(c => `<a class="fchip ${c === cls ? 'on' : ''}" href="#/teacher/games/${c}">${c} клас</a>`).join('')}</div></div>
+      <div class="ach-hero">
+        <div class="card ach-big"><span>👥</span><div><b>${active} / ${rows.length}</b><small>учнів грали</small></div></div>
+        <div class="card ach-big"><span>⭐</span><div><b>${rows.length ? Math.round(rows.reduce((t, r) => t + r.a.total, 0) / rows.length) : 0}</b><small>зірок у середньому з ${possible}</small></div></div>
+        <div class="card ach-big"><span>🏅</span><div><b>${rows.reduce((t, r) => t + r.a.medals, 0)}</b><small>медалей у класі</small></div></div>
+      </div>
+      ${rows.length ? `<div class="card table-wrap"><table class="tbl ach-tbl"><thead><tr><th class="c">Місце</th><th>Учень</th><th>Зірки</th><th class="c">Ігор</th><th class="c">Медалі</th><th class="c">Остання гра</th><th></th></tr></thead><tbody>
+      ${rows.map((r, i) => { if (r.a.total !== prev) { place = i + 1; prev = r.a.total; }
+        return `<tr><td class="c"><span class="ach-place p${r.a.total ? Math.min(place, 4) : 0}">${r.a.total ? (place <= 3 ? ['🥇', '🥈', '🥉'][place - 1] : place) : '—'}</span></td><td><b>${esc(r.s.name)}</b></td>
+          <td class="ach-st">${starLine(r.a.total, r.a.possible)}</td><td class="c">${r.a.played}</td>
+          <td class="c">${r.a.badges.filter(b => b.done).map(b => `<span title="${esc(b.name)}">${b.icon}</span>`).join('') || '<span class="muted">—</span>'}</td>
+          <td class="c">${fmtD(r.at)}</td><td><button class="btn light sm" data-st="${i}">Детально</button></td></tr>`; }).join('')}
+      </tbody></table></div>` : '<div class="card empty"><span class="e">👥</span>У класі ще немає учнів на порталі.</div>'}
+      <p class="muted cf-note">Зірки — за кожну гру учень отримує від 1 до 3 ⭐ (кращий результат). Медалі — за кількість зірок, різноманітність ігор та уроки, пройдені «на відмінно». Відповідно до правил закладу рейтинг не оприлюднюється перед класом.</p>`;
+    $app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+      const r = rows[+b.dataset.st];
+      modal(`<h2>🏆 ${esc(r.s.name)}</h2><p class="muted">${r.a.total} / ${r.a.possible} ⭐ · ігор: ${r.a.played} · медалей: ${r.a.medals}</p>
+        <div class="ach-badges sm">${r.a.badges.map(badgeHtml).join('')}</div>
+        ${r.a.courses.map(c => `<h3 class="rs-h">${esc(c.icon || '')} ${esc(c.name)}</h3><div class="ach-lessons">${c.sections.flatMap(sec => sec.lessons).filter(l => l.stars).map(l => `<div class="ach-les ${l.master ? 'master' : ''}"><span class="al-n">§${l.n}</span><span class="al-t">${esc(l.title)}</span>${starLine(l.stars, l.max)}</div>`).join('') || '<p class="muted">Ще не грав(-ла).</p>'}</div>`).join('')}
+        <div class="m-actions"><button class="btn brand" data-close>Закрити</button></div>`, null, { wide: true });
+    });
   }
 
   /* ---------------- тест ---------------- */
