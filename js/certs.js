@@ -140,10 +140,12 @@ window.CertsModule = function (ctx) {
     if (!S || S.cls !== cls || S.year !== year) await load(cls, year);
     await loadSchool();
     await loadResults();
-    draw(classes);
+    draw0(classes);
   }
 
-  function draw(classes) {
+  /* Перемальовування без стрибка сторінки: зберігаємо місце прокрутки. */
+  function draw(classes) { const y = window.scrollY; draw0(classes); window.scrollTo(0, y); }
+  function draw0(classes) {
     const $app = ctx.$app, d = S.doc, n = S.students.length;
     const ready = S.students.filter(s => stu(s.uid).ready).length;
     const tabs = [['grades', '📊 Оцінки'], ['students', '👥 Учні і рішення педради'], ['growth', '🌱 Особистісне зростання і коментарі'], ['setup', '⚙️ Дані класу і предмети'], ['print', '🖨 Друк']]

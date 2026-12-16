@@ -121,10 +121,12 @@ window.Certs14Module = function (ctx) {
     $app.innerHTML = `<div class="loader"><span></span></div>`;
     if (!S || S.cls !== cls || S.year !== year) await load(cls, year);
     else { try { S.school = (await Store.getSchool()) || {}; } catch (e) { /* */ } }
-    draw(classes);
+    draw0(classes);
   }
 
-  function draw(classes) {
+  /* Перемальовування без стрибка сторінки: зберігаємо місце прокрутки. */
+  function draw(classes) { const y = window.scrollY; draw0(classes); window.scrollTo(0, y); }
+  function draw0(classes) {
     const $app = ctx.$app, d = S.doc, n = S.students.length, HR = S.role.homeroom;
     const ready = S.students.filter(s => stu(s.uid).ready).length;
     const tabs = [['eval', '📋 Оцінювання'], ['students', '👥 Учні, рішення, рекомендації'], ['setup', '⚙️ Дані класу і показники'], ['print', '🖨 Друк']].filter(([k]) => HR || k === 'eval');
@@ -179,7 +181,7 @@ window.Certs14Module = function (ctx) {
         </div></div>`;
     body.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.per = b.dataset.per; draw(classes); });
     body.querySelectorAll('[data-su]').forEach(b => b.onclick = () => { S.sel = b.dataset.su; draw(classes); });
-    body.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const k = S.students.findIndex(s => s.uid === sel) + +b.dataset.mv; if (S.students[k]) { S.sel = S.students[k].uid; draw(classes); window.scrollTo(0, 0); } });
+    body.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const k = S.students.findIndex(s => s.uid === sel) + +b.dataset.mv; if (S.students[k]) { S.sel = S.students[k].uid; draw(classes); } });
     body.querySelectorAll('input[data-s]').forEach(c => c.onchange = () => {
       const p = c.dataset.p; patch(`students.${sel}.m.${c.dataset.s}.${c.dataset.i}${p ? '.' + p : ''}`, p ? (c.checked ? 'V' : '') : c.checked);
     });
