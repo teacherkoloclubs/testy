@@ -455,7 +455,7 @@
       const rival = L >= 3, tick = L >= 4 ? 5200 : 7000;
       let qi = 0, me = 0, bot = 0, mistakes = 0, over = false, timer = null;
       stage.innerHTML = `<div class="g-bar"><span>Питання <b id="rcQ">1</b> з ${n}</span><span>Помилок: <b id="rcM">0</b></span></div>
-        <div class="rc-road">${[['me', '🏎', 'Ти'], ...(rival ? [['bot', '🚙', 'Суперник']] : [])].map(([k, e, t]) => `<div class="rc-lane"><span class="rc-name">${t}</span><div class="rc-track">${Array.from({ length: n }, () => '<i></i>').join('')}<span class="rc-car" id="rc_${k}">${e}</span><span class="rc-fin">🏁</span></div></div>`).join('')}</div>
+        <div class="rc-road">${[['me', '🏎\uFE0F', 'Ти'], ...(rival ? [['bot', '🚙', 'Суперник']] : [])].map(([k, e, t]) => `<div class="rc-lane"><span class="rc-name">${t}</span><div class="rc-track">${Array.from({ length: n }, () => '<i></i>').join('')}<span class="rc-car" id="rc_${k}">${e}</span><span class="rc-fin">🏁</span></div></div>`).join('')}</div>
         <div class="rc-q" id="rcText"></div><div class="rc-opts" id="rcOpts"></div>`;
       const put = (id, v) => { const c = stage.querySelector('#rc_' + id); if (c) c.style.left = `calc(${v / n * 100}% * .88)`; };
       function show() {
