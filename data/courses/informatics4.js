@@ -18,6 +18,6 @@ window.COURSES.informatics4 = {
   },
   parts: ['informatics4/s1.js', 'informatics4/s2.js', 'informatics4/s3.js', 'informatics4/s4.js'],
   ext: ['informatics4/x1.js', 'informatics4/x2.js', 'informatics4/x3.js'],
-  games: ['informatics4/g1.js', 'informatics4/g2.js'],
+  games: ['informatics4/g1.js', 'informatics4/g2.js', 'informatics4/g3.js'],
   sections: []
 };

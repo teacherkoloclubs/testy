@@ -11,7 +11,12 @@
      order  — «Що спочатку?»:        { type:'order', h, q, steps:[крок1, крок2, …] } (кроки — у правильному порядку)
      robot  — «Робот-помічник» (симуляція): { type:'robot', h, task, hero, item, bad, goal }
        1–2 кл. — керування стрілками напряму; 3–4 кл. — спершу складають програму, потім запускають;
-       4 кл. — ще й команда «повтори ×2». Поле генерується так, що завдання завжди можна виконати. */
+       4 кл. — ще й команда «повтори ×2». Поле генерується так, що завдання завжди можна виконати.
+     race   — «Перегони знань»: { type:'race', h, qs:[[питання, [варіанти], № правильного], …] }
+       1–2 кл. — без суперника (1 кл. — 2 варіанти), 3–4 кл. — суперник їде за таймером.
+     type   — «Друкарик» (клавіатурний тренажер): { type:'type', h, words:[СЛОВО, …] }
+       1 кл. — перша літера слова, 2 кл. — коротке слово з підсвіченою клавішею,
+       3–4 кл. — слова падають згори, 4 кл. — швидше. Екранна клавіатура для планшетів. */
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pl = (n, a, b, c) => { const m = n % 100, k = n % 10; return n + ' ' + (m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c); };
@@ -25,8 +30,11 @@
     speed: { icon: '⚡', name: 'Так чи ні?', about: 'Встигни відповісти на якомога більше тверджень.' },
     sort: { icon: '🧺', name: 'Розклади по кошиках', about: 'Кожну картку поклади в правильний кошик.' },
     order: { icon: '🚂', name: 'Що спочатку?', about: 'Збери потяг: вибирай кроки по черзі — від першого до останнього.' },
-    robot: { icon: '🤖', name: 'Робот-помічник', about: 'Проведи робота до мети й збери все потрібне. Обходь перешкоди!' }
+    robot: { icon: '🤖', name: 'Робот-помічник', about: 'Проведи робота до мети й збери все потрібне. Обходь перешкоди!' },
+    race: { icon: '🏎', name: 'Перегони знань', about: 'Відповідай правильно — і твоя машинка мчить до фінішу!' },
+    type: { icon: '⌨️', name: 'Друкарик', about: 'Набирай слова з уроку на клавіатурі — швидко й без помилок.' }
   };
+  const ANIM = ['sort', 'order', 'robot', 'race', 'type'];
   const LVL_TXT = { 1: 'легкий рівень · 1 клас', 2: 'рівень 2 класу', 3: 'рівень 3 класу', 4: 'складний рівень · 4 клас' };
   /* конфеті без бібліотек */
   function confetti(host) {
@@ -307,7 +315,7 @@
         <div class="ord-cards">${shuffle(steps.map((t, i) => ({ t, i }))).map(o => `<button class="ord-card" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div>
         <p class="g-hint">Натискай картки по черзі: що робимо першим, що другим…</p>`;
       const slots = [...stage.querySelectorAll('.ord-slot')], heroEl = stage.querySelector('#oHero');
-      const moveHero = i => { const t = stage.querySelector('.ord-track').getBoundingClientRect(), r = (i < slots.length ? slots[i] : stage.querySelector('.ord-flag')).getBoundingClientRect(); heroEl.style.transform = `translateX(${r.left - t.left + r.width / 2 - 18}px)`; };
+      const moveHero = i => { const t = stage.querySelector('.ord-track').getBoundingClientRect(), r = (i < slots.length ? slots[i] : stage.querySelector('.ord-flag')).getBoundingClientRect(); heroEl.style.transform = `translate(${r.left - t.left + r.width / 2 - 18}px, ${r.top - t.top - 44}px)`; };
       requestAnimationFrame(() => moveHero(0));
       stage.querySelectorAll('.ord-card').forEach(b => b.onclick = () => {
         if (b.disabled) return;
@@ -355,12 +363,14 @@
         F = makeField(); pos = F.start.slice(); got = new Set(); prog = [];
         stage.innerHTML = `<div class="g-bar"><span>Завдання <b>${round + 1}</b> з ${ROUNDS}</span><span>Помилок: <b id="rMs">${mistakes}</b></span></div>
           <p class="rb-task">${esc(g.task || 'Збери все й дійди до мети')}: ${nItems ? `збери ${esc(g.item || '⭐')} ×${nItems} і ` : ''}дійди до ${esc(g.goal || '🏁')}${nBad ? `, обходь ${esc(g.bad || '🪨')}` : ''}.</p>
-          <div class="rb-wrap"><div class="rb-grid" style="--n:${N}">${Array.from({ length: N * N }, (_, i) => `<div class="rb-cell" data-c="${i % N},${Math.floor(i / N)}"></div>`).join('')}
+          <div class="rb-wrap"><div class="rb-grid" style="--n:${N}">${Array.from({ length: N * N }, (_, i) => `<div class="rb-cell ${(i % N + Math.floor(i / N)) % 2 ? 'alt' : ''}" data-c="${i % N},${Math.floor(i / N)}"></div>`).join('')}
             <span class="rb-hero" id="rHero">${esc(g.hero || '🤖')}</span></div>
             <div class="rb-ctl">${PROG ? `<div class="rb-prog" id="rProg"><span class="muted">Програма порожня — додай команди</span></div>` : ''}
               <div class="rb-pad"><span></span><button data-d="u">⬆️</button><span></span><button data-d="l">⬅️</button><button data-d="d">⬇️</button><button data-d="r">➡️</button></div>
               ${PROG ? `<div class="rb-run">${REP ? '<button class="btn light sm" id="rRep" title="Повторити останню команду ще раз">🔁 ×2</button>' : ''}<button class="btn light sm" id="rDel">⌫ Стерти</button><button class="btn brand" id="rGo">▶ Запустити</button></div>` : ''}</div></div>
           <p class="g-hint">${PROG ? 'Склади програму з команд, потім натисни «Запустити». Робот виконає команди по черзі.' : 'Натискай стрілки — робот одразу зробить крок.'}</p>`;
+        const gridEl = stage.querySelector('.rb-grid'); const fitCs = () => { if (gridEl.isConnected) gridEl.style.setProperty('--cs', (gridEl.clientWidth / N) + 'px'); };
+        fitCs(); if (window.ResizeObserver) new ResizeObserver(fitCs).observe(gridEl);
         F.items.forEach(c => cellAt(c).innerHTML = `<span class="rb-item">${esc(g.item || '⭐')}</span>`);
         F.bad.forEach(c => cellAt(c).innerHTML = `<span class="rb-bad">${esc(g.bad || '🪨')}</span>`);
         cellAt(F.goal).innerHTML = `<span class="rb-goal">${esc(g.goal || '🏁')}</span>`;
@@ -432,6 +442,116 @@
       document.addEventListener('keydown', key);
       draw();
       return () => { over = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); };
+    },
+
+    /* ---------- «Перегони знань» ---------- */
+    race(stage, g, done, ctx) {
+      const L = ctx.lvl, n = Math.min(g.qs.length, [0, 3, 4, 5, 6][L] || 5);
+      const qs = shuffle(g.qs).slice(0, n).map(([q, opts, ok]) => {
+        let o = opts.map((t, i) => ({ t, ok: i === ok }));
+        if (L <= 1) o = [o.find(x => x.ok), shuffle(o.filter(x => !x.ok))[0]];
+        return { q, o: shuffle(o) };
+      });
+      const rival = L >= 3, tick = L >= 4 ? 5200 : 7000;
+      let qi = 0, me = 0, bot = 0, mistakes = 0, over = false, timer = null;
+      stage.innerHTML = `<div class="g-bar"><span>Питання <b id="rcQ">1</b> з ${n}</span><span>Помилок: <b id="rcM">0</b></span></div>
+        <div class="rc-road">${[['me', '🏎', 'Ти'], ...(rival ? [['bot', '🚙', 'Суперник']] : [])].map(([k, e, t]) => `<div class="rc-lane"><span class="rc-name">${t}</span><div class="rc-track">${Array.from({ length: n }, () => '<i></i>').join('')}<span class="rc-car" id="rc_${k}">${e}</span><span class="rc-fin">🏁</span></div></div>`).join('')}</div>
+        <div class="rc-q" id="rcText"></div><div class="rc-opts" id="rcOpts"></div>`;
+      const put = (id, v) => { const c = stage.querySelector('#rc_' + id); if (c) c.style.left = `calc(${v / n * 100}% * .88)`; };
+      function show() {
+        if (over) return;
+        if (qi >= n) return finish(true);
+        stage.querySelector('#rcQ').textContent = qi + 1;
+        const Q = qs[qi];
+        const qt = stage.querySelector('#rcText'); qt.textContent = Q.q; qt.classList.remove('in'); void qt.offsetWidth; qt.classList.add('in');
+        stage.querySelector('#rcOpts').innerHTML = Q.o.map((o, i) => `<button class="rc-opt" data-i="${i}">${esc(o.t)}</button>`).join('');
+        stage.querySelectorAll('.rc-opt').forEach(b => b.onclick = () => {
+          if (over || b.disabled) return;
+          if (Q.o[+b.dataset.i].ok) {
+            beep(true); b.classList.add('ok'); stage.querySelectorAll('.rc-opt').forEach(x => x.disabled = true);
+            me++; put('me', me); const car = stage.querySelector('#rc_me'); car.classList.remove('boost'); void car.offsetWidth; car.classList.add('boost');
+            qi++; setTimeout(show, 650);
+          } else {
+            beep(false); mistakes++; stage.querySelector('#rcM').textContent = mistakes; b.classList.add('no'); b.disabled = true;
+            const car = stage.querySelector('#rc_me'); car.classList.remove('skid'); void car.offsetWidth; car.classList.add('skid');
+          }
+        });
+      }
+      function finish(win) {
+        if (over) return; over = true; clearInterval(timer);
+        if (win) confetti(stage);
+        setTimeout(() => done(!win ? (me >= n / 2 ? 1 : 0) : mistakes === 0 ? 3 : mistakes <= 1 ? 2 : 1,
+          win ? `Фініш! Правильних відповідей: ${n}, помилок: ${mistakes}.` : `Суперник фінішував першим. Ти відповів(-ла) на ${me} з ${n}. Спробуй ще!`), 900);
+      }
+      if (rival) timer = setInterval(() => { if (over) return; bot++; put('bot', bot); if (bot >= n) finish(me >= n); }, tick);
+      requestAnimationFrame(() => { put('me', 0); put('bot', 0); });
+      show();
+      return () => { over = true; clearInterval(timer); };
+    },
+
+    /* ---------- «Друкарик» — клавіатурний тренажер на словах уроку ---------- */
+    type(stage, g, done, ctx) {
+      const L = ctx.lvl;
+      const norm = w => String(w).toUpperCase().replace(/[^А-ЯҐЄІЇ]/g, '');
+      let words = [...new Set(g.words.map(norm).filter(w => w.length >= 2))];
+      words = words.filter(w => w.length <= [0, 12, 6, 9, 12][L]);
+      if (words.length < 4) words = [...new Set(g.words.map(norm).filter(Boolean))];
+      const n = Math.min(words.length, [0, 5, 5, 6, 7][L]);
+      const list = shuffle(words).slice(0, n).map(w => L <= 1 ? w[0] : w);
+      const FALL = L >= 3, fallMs = L >= 4 ? 9000 : 13000, HL = L <= 2;
+      const ROWS = ['ЙЦУКЕНГШЩЗХЇ', 'ФІВАПРОЛДЖЄ', 'ҐЯЧСМИТЬБЮ'];
+      let wi = 0, pos = 0, mistakes = 0, lives = 3, over = false, raf = null, t0 = 0;
+      stage.innerHTML = `<div class="g-bar"><span>${L <= 1 ? 'Буква' : 'Слово'} <b id="tyI">1</b> з ${n}</span>${FALL ? `<span id="tyL">${'❤️'.repeat(3)}</span>` : ''}<span>Помилок: <b id="tyM">0</b></span></div>
+        <div class="ty-sky ${FALL ? 'fall' : ''}"><div class="ty-word" id="tyW"></div>${FALL ? '<div class="ty-ground"></div>' : ''}</div>
+        ${L <= 1 ? `<p class="g-hint" id="tyFull"></p>` : ''}
+        <div class="ty-kb">${ROWS.map(r => `<div class="ty-row">${[...r].map(k => `<button class="ty-key" data-k="${k}">${k}</button>`).join('')}</div>`).join('')}</div>
+        <p class="g-hint">${L <= 2 ? 'Натискай клавіші — підсвічена кнопка підкаже, що далі.' : 'Набери слово, поки воно не впало на землю! Можна з клавіатури комп’ютера (українська розкладка).'}</p>`;
+      const wEl = stage.querySelector('#tyW');
+      function show() {
+        if (wi >= n) return finish();
+        pos = 0; stage.querySelector('#tyI').textContent = wi + 1;
+        if (L <= 1) { const full = g.words.map(norm).find(w => w[0] === list[wi]) || ''; stage.querySelector('#tyFull').innerHTML = full ? `Перша літера слова <b>${esc(full)}</b>` : ''; }
+        paint(); wEl.classList.remove('pop'); wEl.style.top = '';
+        if (FALL) { t0 = performance.now(); cancelAnimationFrame(raf); const sky = stage.querySelector('.ty-sky');
+          const step = now => { if (over) return; const k = (now - t0) / fallMs; wEl.style.top = (k * (sky.clientHeight - 50)) + 'px'; if (k >= 1) return miss(); raf = requestAnimationFrame(step); };
+          raf = requestAnimationFrame(step); }
+      }
+      function paint() {
+        const w = list[wi];
+        wEl.innerHTML = [...w].map((c, i) => `<span class="${i < pos ? 'done' : i === pos ? 'cur' : ''}">${c}</span>`).join('');
+        stage.querySelectorAll('.ty-key').forEach(k => k.classList.toggle('next', HL && k.dataset.k === w[pos]));
+      }
+      function miss() {
+        lives--; mistakes++; beep(false); stage.querySelector('#tyM').textContent = mistakes;
+        const lv = stage.querySelector('#tyL'); if (lv) lv.textContent = '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(3 - Math.max(0, lives));
+        wEl.classList.remove('shake'); void wEl.offsetWidth; wEl.classList.add('shake');
+        if (lives <= 0) return finish(true);
+        wi++; setTimeout(show, 500);
+      }
+      function press(k) {
+        if (over || wi >= n) return;
+        const key = stage.querySelector(`.ty-key[data-k="${k}"]`);
+        const w = list[wi];
+        if (k === w[pos]) {
+          pos++; key && (key.classList.remove('hit'), void key.offsetWidth, key.classList.add('hit'));
+          if (pos >= w.length) { beep(true); cancelAnimationFrame(raf); paint(); wEl.classList.add('pop'); wi++; setTimeout(show, 550); }
+          else paint();
+        } else {
+          mistakes++; stage.querySelector('#tyM').textContent = mistakes; beep(false);
+          key && (key.classList.remove('bad'), void key.offsetWidth, key.classList.add('bad'));
+        }
+      }
+      stage.querySelectorAll('.ty-key').forEach(b => b.onclick = () => press(b.dataset.k));
+      const onKey = e => { if (e.ctrlKey || e.altKey || e.metaKey) return; let k = (e.key || '').toUpperCase(); if (k === '\'' || k === '’') return; if (/^[А-ЯҐЄІЇ]$/.test(k)) { e.preventDefault(); press(k); } };
+      document.addEventListener('keydown', onKey);
+      function finish(lost) {
+        if (over) return; over = true; cancelAnimationFrame(raf);
+        if (!lost) confetti(stage);
+        setTimeout(() => done(lost ? (wi >= n / 2 ? 1 : 0) : mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1,
+          lost ? `Закінчилися сердечка. Набрано ${wi} з ${n}.` : `Набрано всі ${pl(n, 'слово', 'слова', 'слів')}! Помилок: ${mistakes}.`), 700);
+      }
+      show();
+      return () => { over = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); };
     }
   };
 
@@ -451,7 +571,7 @@
       const games = this.list(o.course, o.lesson);
       box.innerHTML = `<div class="games-menu">${games.map((g, i) => {
         const m = META[g.type] || { icon: '🎮', name: 'Гра', about: '' };
-        return `<a class="card game-card ${['sort', 'order', 'robot'].includes(g.type) ? 'anim' : ''}" href="${o.href(i)}" style="--gc:${['#FF7A59', '#2BB673', '#3B82F6', '#A855F7', '#FFB020', '#EC4899'][i % 6]}">
+        return `<a class="card game-card ${ANIM.includes(g.type) ? 'anim' : ''}" href="${o.href(i)}" style="--gc:${['#FF7A59', '#2BB673', '#3B82F6', '#A855F7', '#FFB020', '#EC4899'][i % 6]}">
           <span class="gc-ico">${m.icon}</span><h3>${esc(g.h || m.name)}</h3><p>${esc(m.about)}</p>${starsHtml(getStars(o, i))}<span class="btn brand sm">Грати ▶</span></a>`;
       }).join('')}</div>`;
     },
@@ -463,7 +583,7 @@
       let stop = null;
       const start = () => {
         if (stop) stop();
-        box.innerHTML = `<div class="card game-play"><div class="gp-head"><span class="gc-ico">${m.icon}</span><div><h2>${esc(g.h || m.name)}</h2><p class="muted">${esc(m.about)}${['sort', 'order', 'robot'].includes(g.type) && o.lvl ? ` <span class="g-lvl">${LVL_TXT[o.lvl] || ''}</span>` : ''}</p></div></div><div class="gp-stage" id="gpStage"></div></div>`;
+        box.innerHTML = `<div class="card game-play"><div class="gp-head"><span class="gc-ico">${m.icon}</span><div><h2>${esc(g.h || m.name)}</h2><p class="muted">${esc(m.about)}${ANIM.includes(g.type) && o.lvl ? ` <span class="g-lvl">${LVL_TXT[o.lvl] || ''}</span>` : ''}</p></div></div><div class="gp-stage" id="gpStage"></div></div>`;
         const stage = box.querySelector('#gpStage');
         stop = PLAY[g.type](stage, g, (stars, text) => {
           stop = null;

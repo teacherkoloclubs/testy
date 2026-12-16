@@ -11,14 +11,16 @@
     { id: 's100', icon: '💫', name: 'Сузір’я', desc: 'Збери 100 зірок', need: 100, of: a => a.total },
     { id: 's250', icon: '🌌', name: 'Галактика', desc: 'Збери 250 зірок', need: 250, of: a => a.total },
     { id: 'explorer', icon: '🧭', name: 'Дослідник', desc: 'Пограй в ігри 15 різних уроків', need: 15, of: a => a.lessonsPlayed },
-    { id: 'all', icon: '🎨', name: 'Різнобічний', desc: 'Спробуй усі види ігор', need: 8, of: a => a.typesPlayed },
-    { id: 'master', icon: '🏆', name: 'Майстер уроку', desc: 'Усі 6 ігор одного уроку на 3 зірки', need: 1, of: a => a.masterLessons },
+    { id: 'all', icon: '🎨', name: 'Різнобічний', desc: 'Спробуй усі види ігор', need: 10, of: a => a.typesPlayed },
+    { id: 'master', icon: '🏆', name: 'Майстер уроку', desc: 'Усі ігри одного уроку на 3 зірки', need: 1, of: a => a.masterLessons },
     { id: 'grand', icon: '👑', name: 'Великий майстер', desc: 'Стань майстром 10 уроків', need: 10, of: a => a.masterLessons },
     { id: 'section', icon: '📚', name: 'Розділ підкорено', desc: 'Пограй у всі ігри одного розділу', need: 1, of: a => a.sectionsDone },
     { id: 'robot', icon: '🤖', name: 'Друг роботів', desc: '5 разів пройди «Робота-помічника» на 3 зірки', need: 5, of: a => a.perfectBy.robot || 0 },
     { id: 'sort', icon: '🧺', name: 'Сортувальник', desc: '5 разів розклади кошики на 3 зірки', need: 5, of: a => a.perfectBy.sort || 0 },
     { id: 'order', icon: '🚂', name: 'Машиніст', desc: '5 разів збери потяг на 3 зірки', need: 5, of: a => a.perfectBy.order || 0 },
-    { id: 'memory', icon: '🃏', name: 'Чудова пам’ять', desc: '5 разів знайди всі пари на 3 зірки', need: 5, of: a => a.perfectBy.memory || 0 }
+    { id: 'memory', icon: '🃏', name: 'Чудова пам’ять', desc: '5 разів знайди всі пари на 3 зірки', need: 5, of: a => a.perfectBy.memory || 0 },
+    { id: 'race', icon: '🏎', name: 'Гонщик', desc: '5 разів виграй «Перегони знань» на 3 зірки', need: 5, of: a => a.perfectBy.race || 0 },
+    { id: 'type', icon: '⌨️', name: 'Швидкі пальчики', desc: '5 разів пройди «Друкарика» на 3 зірки', need: 5, of: a => a.perfectBy.type || 0 }
   ];
 
   function compute(stars, courses) {
