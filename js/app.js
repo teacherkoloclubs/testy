@@ -2124,7 +2124,7 @@
     function cardsDialog(list, fresh) {
       modal(`<h2>${fresh ? '✅ Облікові записи створено' : 'Картки з логінами'}</h2>
         <p style="margin-bottom:16px">Адреса сайту: <b>${esc(location.origin + location.pathname)}</b></p>
-        <div class="login-cards" id="lcards">${list.map(s => `<div class="lc"><div class="lc-txt"><b>${esc(s.name)}</b><span class="muted">${s.cls} клас</span><br>Логін: <code>${esc(s.login)}</code><br>Пароль: <code>${esc(s.password)}</code><small class="lc-site">${esc(location.origin + location.pathname)}</small></div>${C.qrImage ? `<img class="lc-qr" src="${esc(new URL(C.qrImage, location.href).href)}" alt="QR-код сайту">` : ''}</div>`).join('')}</div>
+        <div class="login-cards" id="lcards">${list.map(s => `<div class="lc"><div class="lc-txt"><b>${esc(s.name)}</b><span class="muted">${s.cls} клас</span><br>Логін: <code>${esc(s.login)}</code><br>Пароль: <code>${esc(s.password)}</code></div>${C.qrImage ? `<img class="lc-qr" src="${esc(new URL(C.qrImage, location.href).href)}" alt="QR-код сайту">` : ''}<small class="lc-site">${esc(location.origin + location.pathname)}</small></div>`).join('')}</div>
         <div class="m-actions"><button class="btn light" id="cCopy">📋 Копіювати</button><button class="btn light" id="cPrint">🖨 Друкувати</button><button class="btn brand" data-close>Готово</button></div>`,
         box => {
           box.querySelector('#cCopy').onclick = () => {
@@ -2132,7 +2132,7 @@
             navigator.clipboard.writeText(txt).then(() => toast('Скопійовано'));
           };
           box.querySelector('#cPrint').onclick = () => {
-            printHtml(`<html><head><meta charset="utf-8"><title>Логіни</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:sans-serif;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}.lc{border:1px dashed #999;padding:10px;border-radius:8px;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between;break-inside:avoid}.lc-txt{line-height:1.5}b{font-size:15px;display:block}code{font-size:15px;font-weight:bold}.lc-qr{width:86px;height:86px;flex:none}.lc-site{display:block;color:#555;font-size:11px}.muted{color:#666}</style></head><body>${box.querySelector('#lcards').innerHTML}<p style="grid-column:1/-1">Сайт: ${esc(location.origin + location.pathname)}</p></body></html>`);
+            printHtml(`<html><head><meta charset="utf-8"><title>Логіни</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:sans-serif;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}.lc{border:1px dashed #999;padding:10px;border-radius:8px;font-size:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:start;break-inside:avoid}.lc-txt{line-height:1.5;min-width:0}b{font-size:15px;display:block}code{font-size:15px;font-weight:bold}.lc-qr{width:86px;height:86px}.lc-site{grid-column:1/-1;display:block;color:#555;font-size:9px;overflow-wrap:anywhere}.muted{color:#666}</style></head><body>${box.querySelector('#lcards').innerHTML}<p style="grid-column:1/-1">Сайт: ${esc(location.origin + location.pathname)}</p></body></html>`);
           };
         }, { wide: true });
     }
