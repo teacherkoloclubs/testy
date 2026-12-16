@@ -182,6 +182,12 @@
       const dur = Math.round(Math.min(elapsed(), total));
       const full = results.filter(r => r === 1).length;
       const stars = score >= 10 ? 3 : score >= 7 ? 2 : score >= 4 ? 1 : 0;
+      /* шкала за класом: 'v' — 1–2 кл. (вербально), 'l' — 3–4 кл. (рівні), 'p' — 5–9 кл. (бали) */
+      const SC = opts.scale || 'p';
+      const LV = score >= 10 ? ['В', 'Високий рівень'] : score >= 7 ? ['Д', 'Достатній рівень'] : score >= C.passScore ? ['С', 'Середній рівень'] : ['П', 'Початковий рівень'];
+      const bigHtml = SC === 'v' ? (passed ? '✔<small> сформовано</small>' : '…<small> ще формується</small>')
+        : SC === 'l' ? `${LV[0]}<small> ${LV[1].toLowerCase()}</small>` : `${score}<small> / ${C.maxScore}</small>`;
+      const resTxt = SC === 'v' ? `правильно <b>${full}</b> з ${n} завдань` : SC === 'l' ? `<b>${LV[1].toLowerCase()}</b> (правильно ${full} з ${n})` : `<b>${score}</b> ${App.plural(score, 'бал', 'бали', 'балів')} з ${C.maxScore}`;
       hideMissed = !!opts.student && !passed;
       const canRetry = !opts.student || !passed;
 
@@ -189,8 +195,8 @@
       body.innerHTML = `
         <div class="card result-card">
           <div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
-          <div class="score-big" style="color:${passed ? (score >= 10 ? 'var(--ok)' : score >= 7 ? '#C67700' : 'var(--warn)') : 'var(--bad)'}">${score}<small> / ${C.maxScore}</small></div>
-          <h2>${!passed ? 'Тест не зараховано' : score >= 10 ? 'Чудово! 🎉' : score >= 7 ? 'Добре! 👍' : 'Зараховано'}</h2>
+          <div class="score-big" style="color:${passed ? (score >= 10 ? 'var(--ok)' : score >= 7 ? '#C67700' : 'var(--warn)') : 'var(--bad)'}">${bigHtml}</div>
+          <h2>${!passed ? (SC === 'p' ? 'Тест не зараховано' : 'Спробуй ще раз — у тебе вийде!') : score >= 10 ? (SC === 'p' ? 'Чудово! 🎉' : 'Молодець! 🎉') : score >= 7 ? 'Добре! 👍' : SC === 'p' ? 'Зараховано' : 'Є результат! 👍'}</h2>
           <div class="result-stats">
             <span>✅ Повністю правильно: ${full} з ${n}</span>
             <span>⏱ Час: ${fmt(dur)}</span>
@@ -221,12 +227,12 @@
 
       if (why === 'leaves') {
         App.modal(`<div class="m-emoji">🚫</div><h2>Тест завершено автоматично</h2>
-          <p>Ти забагато разів виходив(ла) з повного екрана. Тест перевірено з тими відповідями, які ти встиг(ла) дати: <b>${score}</b> ${App.plural(score, 'бал', 'бали', 'балів')} з ${C.maxScore}.${passed ? '' : '<br>Тест не зараховано — його потрібно виконати ще раз.'}</p>
+          <p>Ти забагато разів виходив(ла) з повного екрана. Тест перевірено з тими відповідями, які ти встиг(ла) дати: ${resTxt}.${passed ? '' : '<br>Тест не зараховано — його потрібно виконати ще раз.'}</p>
           <div class="m-actions">${passed ? '<button class="btn brand" data-close>Зрозуміло</button>' : '<button class="btn brand" data-close id="mRestart">Почати спочатку</button>'}</div>`,
           (box) => { const r = box.querySelector('#mRestart'); if (r) r.addEventListener('click', () => opts.onRestart()); }, { lock: !passed });
       } else if (!passed) {
-        App.modal(`<div class="m-emoji">😕</div><h2>Тест не зараховано</h2>
-          <p>Ти отримав(-ла) <b>${score}</b> ${App.plural(score, 'бал', 'бали', 'балів')} з ${C.maxScore}. Для зарахування потрібно щонайменше ${C.passScore}.<br>Тест необхідно виконати ще раз.</p>
+        App.modal(`<div class="m-emoji">${SC === 'p' ? '😕' : '💪'}</div><h2>${SC === 'p' ? 'Тест не зараховано' : 'Ще трохи потренуймося!'}</h2>
+          <p>${SC === 'p' ? `Ти отримав(-ла) ${resTxt}. Для зарахування потрібно щонайменше ${C.passScore}.<br>Тест необхідно виконати ще раз.` : `У тебе ${resTxt}. Повтори матеріал і спробуй ще раз — у тебе вийде!`}</p>
           <div class="m-actions"><button class="btn brand" data-close id="mRestart">Почати спочатку</button></div>`,
           (box) => box.querySelector('#mRestart').addEventListener('click', () => opts.onRestart()), { lock: true });
       }

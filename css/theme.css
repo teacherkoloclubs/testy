@@ -980,3 +980,7 @@ body.fs-fake-lock { overflow: hidden; }
 /* офлайн-версія: вибір класу */
 .off-classes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .off-classes .btn { justify-content: center; font-size: 16px; padding: 14px; }
+/* шкали 1–4 класів: менше кнопок ручної оцінки — ширші */
+.mk-grid.mk-few { grid-template-columns: repeat(4, 1fr) !important; }
+.mk-grid.mk-few .mk-v, .jp-grades .cell, .jb-g .jb-v { min-width: 40px; }
+.score-big small { font-size: .38em; }
