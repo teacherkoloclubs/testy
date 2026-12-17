@@ -24,14 +24,16 @@ window.CATALOG = [
     { id: 'informatics5', name: 'Інформатика', icon: '💻', ready: true },
     { id: 'math5', name: 'Математика', icon: '➗', ready: true },
     { id: 'civic5', name: 'Вступ до історії України та громадянської освіти', icon: '📜', ready: true },
-    { id: 'nature5', name: 'Пізнаємо природу', icon: '🌿', ready: true }
+    { id: 'nature5', name: 'Пізнаємо природу', icon: '🌿', ready: true },
+    { id: 'eng5', name: 'Англійська мова', icon: '🇬🇧', ready: true }
   ]},
   { cls: 6, color: '#3B82F6', subjects: [
     { id: 'informatics6', name: 'Інформатика', icon: '💻', ready: true },
     { id: 'math6', name: 'Математика', icon: '➗', ready: true },
     { id: 'histint6', name: 'Історія України. Всесвітня історія', icon: '🏛', ready: true },
     { id: 'geo6', name: 'Географія', icon: '🌍', ready: true },
-    { id: 'nature6', name: 'Пізнаємо природу', icon: '🌿', ready: true }
+    { id: 'nature6', name: 'Пізнаємо природу', icon: '🌿', ready: true },
+    { id: 'eng6', name: 'Англійська мова', icon: '🇬🇧', ready: true }
   ]},
   { cls: 7, color: '#6366F1', subjects: [
     { id: 'informatics7', name: 'Інформатика', icon: '💻', ready: true },
@@ -39,7 +41,10 @@ window.CATALOG = [
     { id: 'histua7', name: 'Історія України', icon: '🇺🇦', ready: true },
     { id: 'histw7', name: 'Всесвітня історія', icon: '🏰', ready: true },
     { id: 'geo7', name: 'Географія', icon: '🗺', ready: true },
-    { id: 'civic7', name: 'Громадянська освіта', icon: '🤝', ready: true }
+    { id: 'civic7', name: 'Громадянська освіта', icon: '🤝', ready: true },
+    { id: 'chem7', name: 'Хімія', icon: '🧪', ready: true },
+    { id: 'bio7', name: 'Біологія', icon: '🌿', ready: true },
+    { id: 'eng7', name: 'Англійська мова', icon: '🇬🇧', ready: true }
   ]},
   { cls: 8, color: '#A855F7', subjects: [
     { id: 'informatics8', name: 'Інформатика', icon: '💻', ready: true },
@@ -48,7 +53,10 @@ window.CATALOG = [
     { id: 'histua8', name: 'Історія України', icon: '🇺🇦', ready: true },
     { id: 'histw8', name: 'Всесвітня історія', icon: '🧭', ready: true },
     { id: 'geo8', name: 'Географія', icon: '🇺🇦', ready: true },
-    { id: 'civic8', name: 'Громадянська освіта', icon: '🤝', ready: true }
+    { id: 'civic8', name: 'Громадянська освіта', icon: '🤝', ready: true },
+    { id: 'chem8', name: 'Хімія', icon: '🧪', ready: true },
+    { id: 'bio8', name: 'Біологія', icon: '🫀', ready: true },
+    { id: 'eng8', name: 'Англійська мова', icon: '🇬🇧', ready: true }
   ]},
   { cls: 9, color: '#EC4899', subjects: [
     { id: 'informatics9', name: 'Інформатика', icon: '💻', ready: true },
@@ -58,7 +66,10 @@ window.CATALOG = [
     { id: 'histw9', name: 'Всесвітня історія', icon: '🏭', ready: true },
     { id: 'geo9', name: 'Географія', icon: '🌐', ready: true },
     { id: 'civic9', name: 'Громадянська освіта', icon: '🤝', ready: true },
-    { id: 'law9', name: 'Правознавство', icon: '⚖️', ready: true }
+    { id: 'law9', name: 'Правознавство', icon: '⚖️', ready: true },
+    { id: 'chem9', name: 'Хімія', icon: '⚗️', ready: true },
+    { id: 'bio9', name: 'Біологія', icon: '🧬', ready: true },
+    { id: 'eng9', name: 'Англійська мова', icon: '🇬🇧', ready: true }
   ]}
 ];
 
@@ -97,5 +108,16 @@ window.AVAILABLE_COURSES = [
   { id: 'civic9', subject: 'Громадянська освіта', title: 'Громадянська освіта, 9 клас — О. Охредько та ін., Ранок, 2026', notes: true },
   { id: 'law9', subject: 'Правознавство', title: 'Правознавство, 9 клас — С. Берендєєв та ін., Ранок, 2026', notes: true },
   { id: 'nature5', subject: 'Пізнаємо природу', title: 'Пізнаємо природу, 5 клас — Д. Біда та ін., Генеза, 2023', notes: true },
-  { id: 'nature6', subject: 'Пізнаємо природу', title: 'Пізнаємо природу, 6 клас — Т. Гільберг та ін., Генеза, 2023', notes: true }
+  { id: 'nature6', subject: 'Пізнаємо природу', title: 'Пізнаємо природу, 6 клас — Т. Гільберг та ін., Генеза, 2023', notes: true },
+  { id: 'chem7', subject: 'Хімія', title: 'Хімія, 7 клас — О. Григорович та ін., Вид-во «Ранок», 2024' },
+  { id: 'bio7', subject: 'Біологія', title: 'Біологія, 7 клас — П. Балан та ін., Генеза, 2024' },
+  { id: 'chem8', subject: 'Хімія', title: 'Хімія, 8 клас — О. Григорович та ін., Вид-во «Ранок», 2025' },
+  { id: 'bio8', subject: 'Біологія', title: 'Біологія, 8 клас — П. Балан та ін., Генеза, 2025' },
+  { id: 'chem9', subject: 'Хімія', title: 'Хімія, 9 клас — О. Ярошенко та ін., УОВЦ «Оріон», 2026' },
+  { id: 'bio9', subject: 'Біологія', title: 'Біологія, 9 клас — Л. Остапченко та ін., Генеза, 2017' },
+  { id: 'eng5', subject: 'Англійська мова', title: 'Англійська мова, 5 клас — О. Карпюк та ін., Видавництво Астон, 2022' },
+  { id: 'eng6', subject: 'Англійська мова', title: 'Англійська мова, 6 клас — О. Карпюк та ін., Видавництво Астон, 2023' },
+  { id: 'eng7', subject: 'Англійська мова', title: 'Англійська мова, 7 клас — О. Карпюк та ін., Видавництво Астон, 2024' },
+  { id: 'eng8', subject: 'Англійська мова', title: 'Англійська мова, 8 клас — О. Карпюк та ін., Видавництво Астон, 2025' },
+  { id: 'eng9', subject: 'Англійська мова', title: 'Англійська мова, 9 клас — О. Карпюк та ін., Видавництво Астон, 2017' }
 ];
