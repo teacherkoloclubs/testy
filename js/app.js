@@ -122,7 +122,9 @@
     .slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'uk'));
   /* номер параграфа уроку (з індексу уроків) і назва спроби з номером: «§ 5 · Тест: …» */
   const lessonNo = (course, lid) => { const ix = (window.LESSON_INDEX || {})[course]; const l = ix && ix.l.find(x => x[0] === lid); return l ? l[1] : null; };
-  const resTitle = r => { const n = r.kind === 'lesson' ? lessonNo(r.course, r.testId) : null; return (n != null ? '§ ' + n + ' · ' : '') + (r.title || ''); };
+  /* позначка номера уроку: § — параграф підручника; для англійської — «Урок» */
+  const pm = id => /^eng\d/.test(id || '') ? 'Урок' : '§';
+  const resTitle = r => { const n = r.kind === 'lesson' ? lessonNo(r.course, r.testId) : null; return (n != null ? pm(r.course) + ' ' + n + ' · ' : '') + (r.title || ''); };
   /* класи, які бачить користувач: адміністратор — усі, вчитель — де є його предмети */
   const myClasses = () => isTeacher() ? CATALOG.filter(k => !hiddenFor(k) && (visibleSubjects(k).length || (user.classes || []).includes(k.cls))) : CATALOG;
   const roleLabel = () => isAdmin() ? 'Адміністратор' : isTeacher() ? 'Вчитель' : user.role === 'pending' ? 'Заявка вчителя' : user.cls + ' клас';
@@ -165,7 +167,7 @@
   function courseTests(course, id) {
     const list = [];
     course.sections.forEach(s => {
-      s.lessons.forEach(l => list.push({ key: l.id, title: '§ ' + l.n + '. ' + l.title, short: '§ ' + l.n, emoji: l.emoji || '📘', href: `#/test/${id}/lesson/${l.id}`, slides: `#/slides/${id}/${l.id}` }));
+      s.lessons.forEach(l => list.push({ key: l.id, title: pm(id) + ' ' + l.n + '. ' + l.title, short: pm(id) + ' ' + l.n, emoji: l.emoji || '📘', href: `#/test/${id}/lesson/${l.id}`, slides: `#/slides/${id}/${l.id}` }));
       list.push({ key: 'section-' + s.n, title: 'Підсумковий тест за розділ ' + s.n + ' «' + s.title + '»', short: 'Розділ ' + s.n, emoji: '🏁', href: `#/test/${id}/section/${s.n}`, summary: true });
     });
     list.push({ key: 'final', title: 'Річний підсумковий тест', short: 'Річний', emoji: '🏆', href: `#/test/${id}/final`, summary: true });
@@ -280,6 +282,9 @@
     });
     return Object.values(th).map(t => Object.assign(t, { last: t.msgs[t.msgs.length - 1] })).sort((a, b) => (b.last.atMs || 0) - (a.last.atMs || 0));
   }
+  /* предмети колеги для підпису: лише відомі в каталозі, «Назва N кл.» */
+  const tSubs = (ids, n) => { const out = []; (ids || []).forEach(id => { for (const k of CATALOG) for (const s of k.subjects) if (s.id === id) out.push(s.name + ' ' + k.cls + ' кл.'); });
+    const u = [...new Set(out)]; return u.slice(0, n || 3).join(', ') + (u.length > (n || 3) ? '…' : ''); };
   function subjInfo(course) {
     for (const k of CATALOG) for (const s of k.subjects) if (s.id === course) return { name: s.name, icon: s.icon || '📘', cls: k.cls };
     return { name: course, icon: '📘', cls: '' };
@@ -298,7 +303,7 @@
       if (p[0] === 'test' && p[2] === 'section') ctx.lesson = 'Тест за розділом ' + (p[3] || '');
       if (p[0] === 'test' && p[2] === 'annual') ctx.lesson = 'Річний тест';
       if (lid && c && c.sections) { for (const s of c.sections) { const l = s.lessons.find(x => x.id === lid);
-        if (l) { const n = lessonNo(cid, lid); ctx.lesson = (n != null ? '§ ' + n + '. ' : '') + (l.title || ''); ctx.section = s.title || ''; break; } } }
+        if (l) { const n = lessonNo(cid, lid); ctx.lesson = (n != null ? pm(cid) + ' ' + n + '. ' : '') + (l.title || ''); ctx.section = s.title || ''; break; } } }
     }
     /* найближчий заголовок біля виділеного тексту (слайд, блок конспекту, питання тесту) */
     try { let el = sel && sel.anchorNode; el = el && (el.nodeType === 1 ? el : el.parentElement);
@@ -446,8 +451,8 @@
         const admItems = isAdmin()
           ? admT.map(t => ({ key: t.key, adm: true, tuid: t.tuid, tname: t.tname, ava: '🧑‍🏫', href: `#/chat/adm/${t.tuid}`, title: `${esc(t.tname || 'Вчитель')} <small>вчитель → адміністратор</small>`, sub: `${chatMine(t.last) ? 'Ви: ' : ''}${chatPrev(t.last)}`, last: t.last, unread: t.unread, name: t.tname }))
           : [(t => ({ key: 'a|' + user.uid, adm: true, tuid: user.uid, tname: user.name, ava: '🛡', href: '#/chat/adm', title: 'Адміністратор <small>питання, пропозиції</small>', sub: t ? `${chatMine(t.last) ? 'Ви: ' : ''}${chatPrev(t.last)}` : 'Напишіть адміністратору порталу', last: t && t.last, unread: t ? t.unread : 0, name: 'адміністратор' }))(admT[0])];
-        const ttItems = threads.filter(t => t.tt).map(t => { const cn = colleagues && colleagues.find(x => x.uid === t.peer); const nm = (cn && cn.name) || t.peerName || 'Колега';
-          return { key: t.key, tt: true, peer: t.peer, ava: esc(initials(nm)), href: `#/chat/tt/${t.peer}`, title: `${esc(nm)} <small>колега</small>`, sub: `${chatMine(t.last) ? 'Ви: ' : ''}${chatPrev(t.last)}`, last: t.last, unread: t.unread, name: nm }; });
+        const ttItems = threads.filter(t => t.tt).map(t => { const cn = colleagues && colleagues.find(x => x.uid === t.peer); const nm = (cn && cn.name) || t.peerName || 'Вчитель';
+          return { key: t.key, tt: true, peer: t.peer, ava: esc(initials(nm)), href: `#/chat/tt/${t.peer}`, title: `${esc(nm)} <small>вчитель</small>`, sub: `${chatMine(t.last) ? 'Ви: ' : ''}${chatPrev(t.last)}`, last: t.last, unread: t.unread, name: nm }; });
         items = threads.filter(t => !t.adm && !t.tt && canCourse(t.course)).map(t => { const si = subjInfo(t.course);
           return t.grp
             ? { key: t.key, grp: true, course: t.course, cls: t.cls, ava: '👥', href: `#/chat/grp/${t.course}/${t.cls}`, title: `${t.cls} клас <small>чат класу</small>`, sub: `${si.icon} ${si.name} · ${chatMine(t.last) ? 'Ви' : (t.last.name || '')}: ${chatPrev(t.last)}`, last: t.last, unread: t.unread, name: t.cls + ' клас' }
@@ -460,8 +465,8 @@
       let sel = null;
       if (a === 'tt' && !student) {
         const key = 't|' + b;
-        if (b && b !== user.uid) { const cn = colleagues && colleagues.find(x => x.uid === b); const nm = (cn && cn.name) || 'Колега';
-          sel = items.find(x => x.key === key) || { key, tt: true, peer: b, name: nm, title: `${esc(nm)} <small>колега</small>` };
+        if (b && b !== user.uid) { const cn = colleagues && colleagues.find(x => x.uid === b); const nm = (cn && cn.name) || 'Вчитель';
+          sel = items.find(x => x.key === key) || { key, tt: true, peer: b, name: nm, title: `${esc(nm)} <small>вчитель</small>` };
           if (cn && !sel.name) sel.name = cn.name; }
       } else if (a === 'adm' && !student) {
         const tuid = isAdmin() ? b : user.uid, key = 'a|' + tuid;
@@ -481,8 +486,8 @@
       const si = sel ? subjInfo(sel.course) : null;
       const classSize = sel && sel.grp && roster ? roster.filter(s => +s.cls === +sel.cls).length : null;
       const head = !sel ? '' : sel.tt
-        ? (() => { const cn = colleagues && colleagues.find(x => x.uid === sel.peer); const subs = cn ? [...new Set(cn.subjects.map(id => subjInfo(id).name))].slice(0, 4).join(', ') : '';
-            return `<b>🧑‍🏫 ${esc(sel.name || 'Колега')}</b><small>Особисте листування вчителів${subs ? ' · ' + esc(subs) : ''}</small>`; })()
+        ? (() => { const cn = colleagues && colleagues.find(x => x.uid === sel.peer); const subs = cn ? tSubs(cn.subjects, 4) : '';
+            return `<b>🧑‍🏫 ${esc(sel.name || 'Вчитель')}</b><small>Особисте листування вчителів${subs ? ' · ' + esc(subs) : ''}</small>`; })()
         : sel.adm
         ? (isAdmin() ? `<b>🧑‍🏫 ${esc(sel.tname || 'Вчитель')}</b><small>Особисте листування вчителя з адміністратором</small>` : `<b>🛡 Адміністратор порталу</b><small>Питання щодо порталу, предметів, учнів, пропозиції</small>`)
         : sel.grp
@@ -506,10 +511,10 @@
         const tools = `<button class="ch-act" data-reply="${m.id}" title="Відповісти">↩️</button><button class="ch-act" data-fwd="${m.id}" title="Переслати">↪️</button>` + (chatMine(m) ? `<button class="ch-act" data-edit="${m.id}" title="Редагувати">✏️</button>` : '') + (chatCanDelete(m) ? `<button class="ch-act" data-del="${m.id}" title="Видалити">🗑</button>` : '');
         return `${sep}<div class="ch-msg ${chatMine(m) ? 'me' : ''} ${m.role === 't' && m.grp ? 'tch' : ''}" id="msg-${m.id}"><div class="ch-bub">${from}${fwdLbl(m)}${quote(m)}${errCard(m)}${m.bc ? `<span class="ch-bc">📣 Повідомлення для всього класу</span>` : ''}${m.img ? `<img class="ch-img" src="${esc(m.img)}" alt="скріншот" data-zoom>` : ''}${chatText(m.text || '')}<span class="ch-t">${m.edited ? '<i>ред.</i> ' : ''}${chatTime(m.atMs)}${ticks(m)}</span></div>${tools ? `<span class="ch-tools-m">${tools}</span>` : ''}</div>`; }).join('');
       $app.innerHTML = `
-        <div class="page-head"><h1>💬 Чат</h1><p>${student ? 'Пиши вчителю особисто або спілкуйся в чаті класу. Повідомлення зберігаються місяць.' : (isAdmin() ? 'Розмови з учнями, групові чати класів і листування з вчителями.' : 'Особисті розмови з учнями, групові чати класів, листування з колегами-вчителями і зв’язок з адміністратором.') + ' Можна вставляти скріншоти (Ctrl+V або 📎). Повідомлення старші за місяць видаляються автоматично.'}</p></div>
+        <div class="page-head"><h1>💬 Чат</h1><p>${student ? 'Пиши вчителю особисто або спілкуйся в чаті класу. Повідомлення зберігаються місяць.' : (isAdmin() ? 'Розмови з учнями, групові чати класів і листування з вчителями.' : 'Особисті розмови з учнями, групові чати класів, листування з іншими вчителями і зв’язок з адміністратором.') + ' Можна вставляти скріншоти (Ctrl+V або 📎). Повідомлення старші за місяць видаляються автоматично.'}</p></div>
         <div class="chat ${sel ? 'has-sel' : ''}">
           <aside class="card ch-list">
-            ${!student ? `<div class="ch-tools"><input class="input" id="chFind" placeholder="🔎 Пошук" value="${esc(filter)}"><button class="btn brand sm" id="chNew" title="Написати одному учню">＋ Учню</button><button class="btn light sm" id="chAll" title="Груповий чат з класом">👥 Класу</button>${isAdmin() ? '<button class="btn light sm" id="chTch" title="Особисте повідомлення вчителю">🧑‍🏫 Вчителю</button>' : '<button class="btn light sm" id="chCol" title="Особисте повідомлення колезі-вчителю">🧑‍🏫 Колезі</button>'}</div>` : ''}
+            ${!student ? `<div class="ch-tools"><input class="input" id="chFind" placeholder="🔎 Пошук" value="${esc(filter)}"><button class="btn brand sm" id="chNew" title="Написати одному учню">＋ Учню</button><button class="btn light sm" id="chAll" title="Груповий чат з класом">👥 Класу</button>${isAdmin() ? '<button class="btn light sm" id="chTch" title="Особисте повідомлення вчителю">🧑‍🏫 Вчителю</button>' : '<button class="btn light sm" id="chCol" title="Особисте повідомлення іншому вчителю">🧑‍🏫 Вчителю</button>'}</div>` : ''}
             ${items.length ? items.map(x => `<a class="ch-item ${sel && x.key === sel.key ? 'on' : ''} ${x.grp ? 'grp' : ''}" href="${x.href}">
               <span class="ch-ava">${x.ava}</span>
               <span class="ch-meta"><b>${x.title}</b><small>${esc((x.sub || '').slice(0, 70))}</small></span>
@@ -518,7 +523,7 @@
           </aside>
           <section class="card ch-pane">
             ${sel ? `<div class="ch-head"><a class="ch-back" href="#/chat" title="До списку">←</a><div>${head}</div></div>
-              <div class="ch-msgs" id="chMsgs">${bubbles || `<div class="ch-empty">${sel.tt ? '🧑‍🏫 Напишіть колезі: обмін матеріалами, заміни, спільні заходи. Листування бачите лише ви двоє.' : sel.adm ? (isAdmin() ? 'Повідомлень ще немає.' : '🛡 Напишіть адміністратору: питання про портал, доступ до предметів, помилки, пропозиції. Можна вставити скріншот (Ctrl+V).') : sel.grp ? (student ? '👥 Тут спілкується весь клас і вчитель.' : '👥 Напишіть перше повідомлення — його побачить увесь клас.') : (student ? '👋 Напиши перше повідомлення — наприклад, запитай про незрозуміле завдання.' : 'Повідомлень ще немає. Напишіть учню першим.')}</div>`}</div>
+              <div class="ch-msgs" id="chMsgs">${bubbles || `<div class="ch-empty">${sel.tt ? '🧑‍🏫 Напишіть вчителю: обмін матеріалами, заміни, спільні заходи. Листування бачите лише ви двоє.' : sel.adm ? (isAdmin() ? 'Повідомлень ще немає.' : '🛡 Напишіть адміністратору: питання про портал, доступ до предметів, помилки, пропозиції. Можна вставити скріншот (Ctrl+V).') : sel.grp ? (student ? '👥 Тут спілкується весь клас і вчитель.' : '👥 Напишіть перше повідомлення — його побачить увесь клас.') : (student ? '👋 Напиши перше повідомлення — наприклад, запитай про незрозуміле завдання.' : 'Повідомлень ще немає. Напишіть учню першим.')}</div>`}</div>
               ${emojiBar('chEmo')}<div class="ch-pend ch-reply" id="chReply" hidden></div><div class="ch-pend" id="chPend" ${pendImg ? '' : 'hidden'}>${pendImg ? `<img src="${pendImg}" alt=""><span>Скріншот буде надіслано разом з повідомленням</span><button type="button" class="icon-btn" id="chPendX" title="Прибрати">✕</button>` : ''}</div><form class="ch-form" id="chForm"><button class="btn light ch-emo-btn" type="button" id="chEmoBtn" title="Смайлики">😊</button><label class="btn light ch-emo-btn" title="Додати скріншот або фото (можна також вставити Ctrl+V)">📎<input type="file" id="chFile" accept="image/*" hidden></label><textarea class="input" id="chText" rows="1" maxlength="2000" placeholder="${sel.grp ? 'Повідомлення для всього класу…' : 'Повідомлення… (Ctrl+V — вставити скріншот)'}"></textarea><button class="btn brand" type="submit" title="Надіслати">➤</button></form>`
             : `<div class="ch-empty big"><span>💬</span>${student ? 'Обери розмову ліворуч' : 'Оберіть розмову ліворуч'}</div>`}
           </section>
@@ -617,11 +622,11 @@
       const colBtn = $app.querySelector('#chCol');
       if (colBtn) colBtn.onclick = async () => {
         if (!colleagues) { try { colleagues = await Store.listColleagues(); } catch (e) { colleagues = []; } }
-        if (!colleagues.length) { toast('Список колег недоступний. Можливо, адміністратор ще не оновив правила бази.'); return; }
+        if (!colleagues.length) { toast('Список вчителів недоступний. Можливо, адміністратор ще не оновив правила бази.'); return; }
         const list = colleagues.slice().sort((x, y) => (x.name || '').localeCompare(y.name || '', 'uk'));
-        modal(`<h2>🧑‍🏫 Написати колезі</h2><div class="field"><label>Вчитель</label><select class="input" id="cSel">${list.map(t => { const sb = [...new Set(t.subjects.map(id => subjInfo(id).name))].slice(0, 3).join(', ');
+        modal(`<h2>🧑‍🏫 Написати вчителю</h2><div class="field"><label>Вчитель</label><select class="input" id="cSel">${list.map(t => { const sb = tSubs(t.subjects, 3);
             return `<option value="${t.uid}">${esc(t.name)}${sb ? ' — ' + esc(sb) : ''}</option>`; }).join('')}</select></div>
-          <p class="muted">Листування бачите лише ви і колега.</p>
+          <p class="muted">Листування бачите лише ви і цей вчитель.</p>
           <div class="m-actions"><button class="btn light" data-close>Скасувати</button><button class="btn brand" id="cGo">Відкрити</button></div>`,
           (bx, close) => bx.querySelector('#cGo').onclick = () => { const v = bx.querySelector('#cSel').value; close(); location.hash = '#/chat/tt/' + v; });
       };
@@ -778,10 +783,10 @@
         'До кожного уроку початкової школи — <b>8 ігор</b>: 3 класичні й 5 анімованих («Розклади по кошиках», «Що спочатку?», симуляція «Робот-помічник», «Перегони знань», «Друкарик»). Складність залежить від класу: у 1–2 кл. робот керується стрілками напряму, у 3 кл. — програмою, у 4 кл. — програмою з повторенням; у «Перегонах» з 3 кл. з’являється суперник на час, а в «Друкарику» з 3 кл. слова падають згори.',
         'Відкрийте <b>🏆 Ігри</b> у верхньому меню — рейтинг класу за зірками, кількість ігор і медалі кожного учня; «Детально» — уроки й медалі учня.',
         'Учень бачить лише <b>власні</b> досягнення. Рейтинг не оприлюднюйте перед класом — це не оцінки, а мотивація.'], []),
-      sec('t-chat', '💬', 'Чат', 'Спілкування з учнями, колегами та адміністратором.', [
+      sec('t-chat', '💬', 'Чат', 'Спілкування з учнями, іншими вчителями та адміністратором.', [
         'Відкрийте <b>💬 Чат</b>: особисті розмови з учнями згруповано за предметами.',
         '<b>Чат класу</b> — повідомлення для всього класу (оголошення, домашнє завдання).',
-        '<b>🧑‍🏫 Колезі</b> — особисте листування з іншим вчителем школи: оберіть колегу зі списку. Розмову бачите лише ви двоє.',
+        '<b>🧑‍🏫 Вчителю</b> — особисте листування з іншим вчителем школи: оберіть вчителя зі списку. Розмову бачите лише ви двоє.',
         '<b>🛡 Адміністратор</b> — окрема розмова з адміністратором порталу.',
         'Скріншот додайте кнопкою 📎 або <b>Ctrl+V</b>; своє повідомлення можна редагувати чи видалити.',
         'Наведіть на повідомлення: <b>↩️</b> — відповісти (з цитатою), <b>↪️</b> — переслати в іншу розмову.'],
@@ -1165,7 +1170,7 @@
         </div><div class="big-ico">${meta.icon}</div>
       </div>
       <nav class="card pnav" id="pnav" aria-label="Швидкий перехід до параграфа"><div class="pnav-h">🧭 Швидкий перехід до параграфа</div>
-        ${course.sections.map(s => `<div class="pnav-row"><button type="button" class="pnav-sec" data-go="sec-${s.n}" style="--sc:${s.color || meta.color}" title="${esc(s.title)}">${s.n}</button><div class="pnav-chips">${s.lessons.map(l => `<button type="button" class="pnav-p ${user.role === 'student' && isDone(l.id) ? 'done' : ''}" data-go="les-${l.id}" title="§${l.n}. ${esc(l.title)}">§${l.n}</button>`).join('')}<button type="button" class="pnav-p pnav-t ${user.role === 'student' && isDone('section-' + s.n) ? 'done' : ''}" data-go="sum-${s.n}" title="Підсумковий тест за розділ ${s.n}">🏁</button></div></div>`).join('')}
+        ${course.sections.map(s => `<div class="pnav-row"><button type="button" class="pnav-sec" data-go="sec-${s.n}" style="--sc:${s.color || meta.color}" title="${esc(s.title)}">${s.n}</button><div class="pnav-chips">${s.lessons.map(l => `<button type="button" class="pnav-p ${user.role === 'student' && isDone(l.id) ? 'done' : ''}" data-go="les-${l.id}" title="${pm(id)}${l.n}. ${esc(l.title)}">${pm(id) === '§' ? '§' : ''}${l.n}</button>`).join('')}<button type="button" class="pnav-p pnav-t ${user.role === 'student' && isDone('section-' + s.n) ? 'done' : ''}" data-go="sum-${s.n}" title="Підсумковий тест за розділ ${s.n}">🏁</button></div></div>`).join('')}
       </nav>
       ${hasUnits(id) ? unitsCard(id, results) : ''}${hasKr(id) ? krCard(id, results) : ''}${simsCount(sims) ? simsCard(id, sims) : ''}${labs.length ? labsCard(id, labs) : ''}${drillCard(id, course)}
       ${course.sections.map(s => `
@@ -1176,7 +1181,7 @@
           <div class="lesson-list">
             ${s.lessons.map(l => `
               <div class="card lesson-row" id="les-${l.id}">
-                <span class="pnum" title="Параграф ${l.n}">§${l.n}</span><span class="ln">${l.emoji || '📘'}</span>
+                <span class="pnum" title="${pm(id) === '§' ? 'Параграф' : 'Урок'} ${l.n}">${pm(id) === '§' ? '§' : ''}${l.n}</span><span class="ln">${l.emoji || '📘'}</span>
                 <div><h3>${esc(l.title)}</h3><div class="meta">Урок ${l.n}${l.pages ? ' · ' + esc(pg(l.pages)) : ''} ${dateBadge(l)} ${status(l.id)}</div></div>
                 <div class="lesson-actions">
                   <a class="btn light sm" href="#/slides/${id}/${l.id}">🎞 Презентація</a>
@@ -1344,9 +1349,9 @@
       if (hand.example) x.example = hand.example;
     }
     if (!x) { $app.innerHTML = `<div class="card empty"><span class="e">📒</span>Конспект до цього уроку ще готується</div>`; return; }
-    const no = lessonNo(id, lid), pn = no != null ? '§ ' + no : 'Урок ' + lesson.n;
+    const no = lessonNo(id, lid), pn = no != null ? pm(id) + ' ' + no : 'Урок ' + lesson.n;
     const prev = lessons[idx - 1], next = lessons[idx + 1];
-    const navLbl = l => { const n = lessonNo(id, l.id); return n != null ? '§ ' + n : 'Урок ' + l.n; };
+    const navLbl = l => { const n = lessonNo(id, l.id); return n != null ? pm(id) + ' ' + n : 'Урок ' + l.n; };
     const rt = richText;
     const block = (b, i) => { const fig = b.svg || b.fig; const wide = b.fig && !b.svg;
       return `<section class="nt-block ${fig && !wide ? 'has-fig' : ''} ${wide ? 'wide-fig' : ''} ${i % 2 ? 'alt' : ''}">
@@ -1463,7 +1468,7 @@
       <div class="ach-badges">${a.badges.slice().sort((x, y) => (y.done - x.done) || (y.have / y.need - x.have / x.need)).map(badgeHtml).join('')}</div>
       ${a.courses.map(c => `<h2 class="rs-h">${esc(c.icon || '')} ${esc(c.name)} — ${c.total} / ${c.possible} ⭐</h2>
         ${c.sections.map(sec => `<div class="card pad ach-sec"><h3>Розділ ${sec.n}. ${esc(sec.title)} ${sec.done ? '<span class="ach-tag">📚 підкорено</span>' : ''}</h3>
-          <div class="ach-lessons">${sec.lessons.map(l => `<a class="ach-les ${l.master ? 'master' : ''}" href="#/games/${c.id}/${l.id}"><span class="al-n">§${l.n}</span><span class="al-t">${esc(l.emoji || '')} ${esc(l.title)}</span>${starLine(l.stars, l.max)}${l.master ? '<span class="al-m">🏆</span>' : ''}</a>`).join('')}</div></div>`).join('')}`).join('') || '<div class="card empty"><span class="e">🎮</span>Для твого класу ще немає ігор.</div>'}`;
+          <div class="ach-lessons">${sec.lessons.map(l => `<a class="ach-les ${l.master ? 'master' : ''}" href="#/games/${c.id}/${l.id}"><span class="al-n">${pm(c.id) === '§' ? '§' : ''}${l.n}</span><span class="al-t">${esc(l.emoji || '')} ${esc(l.title)}</span>${starLine(l.stars, l.max)}${l.master ? '<span class="al-m">🏆</span>' : ''}</a>`).join('')}</div></div>`).join('')}`).join('') || '<div class="card empty"><span class="e">🎮</span>Для твого класу ще немає ігор.</div>'}`;
   }
 
   async function renderClassGames(clsArg) {
@@ -1500,7 +1505,7 @@
       const r = rows[+b.dataset.st];
       modal(`<h2>🏆 ${esc(r.s.name)}</h2><p class="muted">${r.a.total} / ${r.a.possible} ⭐ · ігор: ${r.a.played} · медалей: ${r.a.medals}</p>
         <div class="ach-badges sm">${r.a.badges.map(badgeHtml).join('')}</div>
-        ${r.a.courses.map(c => `<h3 class="rs-h">${esc(c.icon || '')} ${esc(c.name)}</h3><div class="ach-lessons">${c.sections.flatMap(sec => sec.lessons).filter(l => l.stars).map(l => `<div class="ach-les ${l.master ? 'master' : ''}"><span class="al-n">§${l.n}</span><span class="al-t">${esc(l.title)}</span>${starLine(l.stars, l.max)}</div>`).join('') || '<p class="muted">Ще не грав(-ла).</p>'}</div>`).join('')}
+        ${r.a.courses.map(c => `<h3 class="rs-h">${esc(c.icon || '')} ${esc(c.name)}</h3><div class="ach-lessons">${c.sections.flatMap(sec => sec.lessons).filter(l => l.stars).map(l => `<div class="ach-les ${l.master ? 'master' : ''}"><span class="al-n">${pm(c.id) === '§' ? '§' : ''}${l.n}</span><span class="al-t">${esc(l.title)}</span>${starLine(l.stars, l.max)}</div>`).join('') || '<p class="muted">Ще не грав(-ла).</p>'}</div>`).join('')}
         <div class="m-actions"><button class="btn brand" data-close>Закрити</button></div>`, null, { wide: true });
     });
   }
@@ -1919,7 +1924,7 @@
     const tests = [], sections = [];
     ix.s.forEach(([n, title]) => {
       const ls = ix.l.filter(l => l[3] === n);
-      ls.forEach(([lid, ln, lt, , em]) => tests.push({ key: lid, title: '§ ' + ln + '. ' + lt, short: '§ ' + ln, emoji: em || '📘', href: `#/test/${id}/lesson/${lid}`, slides: `#/slides/${id}/${lid}`, lesson: true }));
+      ls.forEach(([lid, ln, lt, , em]) => tests.push({ key: lid, title: pm(id) + ' ' + ln + '. ' + lt, short: pm(id) + ' ' + ln, emoji: em || '📘', href: `#/test/${id}/lesson/${lid}`, slides: `#/slides/${id}/${lid}`, lesson: true }));
       tests.push({ key: 'section-' + n, title: 'Підсумковий тест за розділ ' + n + ' «' + title + '»', short: 'Розділ ' + n, emoji: '🏁', href: `#/test/${id}/section/${n}`, summary: true });
       sections.push({ n, title, lessons: ls.map(l => l[0]) });
     });
@@ -2246,7 +2251,7 @@
       if (!/^не пройдено \d+ тест/.test(f)) return `<span>${esc(f)}</span>`;
       const groups = r.subs.map(x => ({ x, items: overdueOf(D, r.s.uid, x.id) })).filter(g => g.items.length);
       return `<details class="ov-det" onclick="event.stopPropagation()"><summary>${esc(f)} <span class="ov-caret">▾</span></summary><div class="ov-list">${groups.map(g => `<div class="ov-sub"><b>${esc(g.x.icon || '')} ${esc(g.x.name)}</b> <small>· ${g.items.length}</small>
-        <ul>${g.items.map(l => `<li><a href="#/test/${g.x.id}/lesson/${l.id}" ${modalMode ? 'data-close' : ''} title="Відкрити тест">📝 ${l.n != null ? '§ ' + esc(l.n) + '. ' : ''}${esc(l.title || '')}</a><small>${l.date ? ' · урок ' + esc(fmtDay(l.date)) : ''}</small></li>`).join('')}</ul>
+        <ul>${g.items.map(l => `<li><a href="#/test/${g.x.id}/lesson/${l.id}" ${modalMode ? 'data-close' : ''} title="Відкрити тест">📝 ${l.n != null ? pm(g.x.id) + ' ' + esc(l.n) + '. ' : ''}${esc(l.title || '')}</a><small>${l.date ? ' · урок ' + esc(fmtDay(l.date)) : ''}</small></li>`).join('')}</ul>
         <a class="ov-j" href="#/teacher/results/journal/${g.x.cls}/${g.x.id}" ${modalMode ? 'data-close' : ''}>📒 Журнал класу</a></div>`).join('')}</div></details>`;
     });
     return modalMode ? `<div class="flag-box">⚠️ ${parts.join(' · ')}</div>` : `<small class="flag">⚠️ ${parts.join(' · ')}</small>`;
@@ -2865,7 +2870,7 @@
     const meta = subjInfo(cid); const cls = meta.cls; GCLS = +cls || GCLS;
     const course = await loadCourse(cid);
     const l = course.sections.flatMap(x => x.lessons).find(x => x.id === lid); if (!l) return;
-    const n = lessonNo(cid, lid); const pn = n != null ? '§' + n : 'У' + l.n;
+    const n = lessonNo(cid, lid); const pn = n != null ? (pm(cid) === '§' ? '§' : 'У') + n : 'У' + l.n;
     const MKid = 'mark:' + lid;
     let students = [], results = [], note = '', open = null;
     const load = async () => {
@@ -2959,7 +2964,7 @@
     const list = students.filter(s => s.cls === cls).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
     const lessons = course.sections.flatMap(s => s.lessons);
     /* номер параграфа за підручником (з індексу уроків); якщо його немає — порядковий номер уроку */
-    const pn = l => { const n = lessonNo(subj.id, l.id); return n != null ? '§' + n : 'У' + l.n; };
+    const pn = l => { const n = lessonNo(subj.id, l.id); return n != null ? (pm(subj.id) === '§' ? '§' : 'У') + n : 'У' + l.n; };
     const MK = l => 'mark:' + l.id;
     const canMark = isAdmin() || canCourse(subj.id);
     const cols = [];
