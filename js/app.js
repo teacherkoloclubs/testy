@@ -98,6 +98,25 @@
     }));
   }
   applyCatalog(BASE_CATALOG);
+  /* Нові курси зі стандартного каталогу потрапляють і в збережений у базі каталог:
+     предмет з тією ж назвою без матеріалів підключається до курсу, відсутній — додається.
+     Предмет, який уже має інший курс або від’єднаний вручну (unlinked), не змінюється. */
+  function mergeNewCourses(remote) {
+    const norm = x => String(x || '').trim().toLowerCase();
+    return remote.map(k0 => {
+      const base = BASE_CATALOG.find(b => +b.cls === +k0.cls); if (!base) return k0;
+      const k = Object.assign({}, k0, { subjects: (k0.subjects || []).map(s => Object.assign({}, s)) });
+      base.subjects.forEach(b => {
+        const id = b.course || b.id || b.key; if (!id || !courseExists(id)) return;
+        const ids = s => [s.key, s.id, s.course].concat((s.archive || []).map(a => a.course));
+        if (k.subjects.some(s => ids(s).includes(id))) return;
+        const same = k.subjects.filter(s => norm(s.name) === norm(b.name));
+        if (same.length) { const free = same.find(s => !s.course && !s.unlinked); if (free) free.course = id; return; }
+        k.subjects.push({ key: id, name: b.name, icon: b.icon || '📘', course: id });
+      });
+      return k;
+    });
+  }
   function exportCatalog() {
     return CATALOG.map(k => ({ cls: k.cls, color: k.color, hidden: !!k.hidden, subjects: k.subjects.map(s => ({
       key: s.key, name: s.name, icon: s.icon, course: s.course || '', unlinked: !!s.unlinked, hidden: !!s.hidden, archive: s.archive || [] })) }));
@@ -3946,7 +3965,7 @@
         if (remote && remote.length) {
           /* класи, що з’явилися в стандартному каталозі пізніше (наприклад, 1 клас), додаються автоматично */
           const have = new Set(remote.map(k => +k.cls));
-          applyCatalog(remote.concat(BASE_CATALOG.filter(k => !have.has(+k.cls))));
+          applyCatalog(mergeNewCourses(remote).concat(BASE_CATALOG.filter(k => !have.has(+k.cls))));
         }
       }
       catch (e) { console.warn('Каталог з бази не завантажено', e); }
