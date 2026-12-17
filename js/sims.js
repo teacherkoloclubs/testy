@@ -10,7 +10,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const rt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\^\{(.+?)\}/g, '<sup>$1</sup>').replace(/_\{(.+?)\}/g, '<sub>$1</sub>');
   const TYPES = {};
-  const LIB_OF = { physics: 'phys', math: 'math', informatics: 'info', business: 'biz', histua: 'gen', histw: 'gen', histint: 'gen', geo: 'gen', civic: 'gen', law: 'gen', nature: 'nat' };
+  const LIB_OF = { physics: 'phys', math: 'math', informatics: 'info', business: 'biz', histua: 'gen', histw: 'gen', histint: 'gen', geo: 'gen', civic: 'gen', law: 'gen', nature: 'nat', chem: 'chem', bio: 'bio', eng: 'lang' };
 
   /* ---------- допоміжні елементи керування ---------- */
   const fmt = (v, d = 2) => { if (v == null || isNaN(v)) return '—'; const r = Math.round(v * Math.pow(10, d)) / Math.pow(10, d); return String(r).replace('.', ','); };

@@ -625,7 +625,7 @@
         if (!colleagues.length) { toast('Список вчителів недоступний. Можливо, адміністратор ще не оновив правила бази.'); return; }
         const list = colleagues.slice().sort((x, y) => (x.name || '').localeCompare(y.name || '', 'uk'));
         modal(`<h2>🧑‍🏫 Написати вчителю</h2><div class="field"><label>Вчитель</label><select class="input" id="cSel">${list.map(t => { const sb = tSubs(t.subjects, 3);
-            return `<option value="${t.uid}">${esc(t.name)}${sb ? ' — ' + esc(sb) : ''}</option>`; }).join('')}</select></div>
+            return `<option value="${t.uid}">${esc(t.name)}</option>`; }).join('')}</select></div>
           <p class="muted">Листування бачите лише ви і цей вчитель.</p>
           <div class="m-actions"><button class="btn light" data-close>Скасувати</button><button class="btn brand" id="cGo">Відкрити</button></div>`,
           (bx, close) => bx.querySelector('#cGo').onclick = () => { const v = bx.querySelector('#cSel').value; close(); location.hash = '#/chat/tt/' + v; });

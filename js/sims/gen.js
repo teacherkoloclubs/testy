@@ -38,7 +38,7 @@
         const label = (k + 1) + '. ' + e.t.replace(/\*\*/g, ''); const short = label.length > 24 ? label.slice(0, 23) + '…' : label;
         const tx = Math.max(70, Math.min(570, x));
         text(ctx, short, tx, ly, { size: 11, align: 'center', bold: true, color: C.ink });
-        if (checked) text(ctx, cfg.signed ? String(e.y).replace('.', ',') + (cfg.suffix || '') : yearLabel(e.y), tx, up ? ly - 14 : ly + 14, { size: 10, align: 'center', color: ok ? C.green : C.red, bold: true });
+        if (checked) text(ctx, cfg.signed ? String(e.y).replace('.', ',') + (cfg.suffix || '') : cfg.short ? String(Math.abs(e.y)).replace('.', ',') + ' ' + cfg.short : yearLabel(e.y), tx, up ? ly - 14 : ly + 14, { size: 10, align: 'center', color: ok ? C.green : C.red, bold: true });
       });
       const good = placed.filter((e, k) => sorted[k] === e || sorted[k].y === e.y).length;
       rd.set([['Розставлено', placed.length + ' з ' + ev.length], ['Правильно', checked ? good + ' з ' + placed.length + (good === ev.length ? ' 🎉' : '') : 'натисни «Перевірити»']]);
