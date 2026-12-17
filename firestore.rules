@@ -31,6 +31,8 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (signedIn() && request.auth.uid == uid)
         || teachesClass(resource.data.get('cls', -1))
+        // вчитель бачить профілі колег-вчителів (для листування вчитель ↔ вчитель)
+        || (isTeacher() && resource.data.get('role', '') == 'teacher')
         // класний керівник бачить учнів свого класу, навіть якщо не викладає в ньому
         || (isTeacher() && me().get('homeroom', -1) == resource.data.get('cls', -2));
 
@@ -179,6 +181,40 @@ service cloud.firestore {
       // видаляти повідомлення можуть лише вчитель предмета та адміністратор
       allow delete: if staffOf(resource.data.course)
         || (isAdm(resource.data) && (isAdmin() || resource.data.from == request.auth.uid));
+    }
+
+    // Листування вчитель ↔ вчитель: parts — двоє учасників; читають і бачать лише вони
+    match /tchat/{id} {
+      function tOk(d) {
+        return d.text is string && d.text.size() <= 2000
+          && (d.text.size() > 0 || (d.get('img', '') is string && d.get('img', '').size() > 0))
+          && (!('img' in d) || (d.img is string && d.img.size() < 720000));
+      }
+      function inPair(d) { return signedIn() && d.parts is list && request.auth.uid in d.parts; }
+
+      allow read: if inPair(resource.data);
+
+      allow create: if (isTeacher() || isAdmin())
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.tt == true
+        && request.resource.data.read == false
+        && request.resource.data.parts is list && request.resource.data.parts.size() == 2
+        && request.auth.uid in request.resource.data.parts
+        && request.resource.data.to in request.resource.data.parts
+        && request.resource.data.to != request.auth.uid
+        && tOk(request.resource.data);
+
+      allow update: if inPair(resource.data) && (
+        // «прочитано» ставить отримувач
+        (resource.data.from != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
+        // редагувати текст може лише автор
+        || (resource.data.from == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'editedMs'])
+          && tOk(request.resource.data)));
+
+      // видаляти може учасник розмови (власні повідомлення та застарілі, старші за місяць)
+      allow delete: if inPair(resource.data);
     }
   }
 }

@@ -46,6 +46,8 @@
     const app = firebase.initializeApp(C.firebase);
     const auth = firebase.auth();
     const db = firebase.firestore();
+    /* id повідомлень вчитель ↔ вчитель (колекція tchat) — щоб позначки «прочитано», редагування й видалення йшли в потрібну колекцію */
+    const TT = new Set(); const chatDoc = id => db.collection(TT.has(id) ? 'tchat' : 'messages').doc(id);
     let secondary = null;
     let me = null;            // профіль користувача, що увійшов
     let registering = false;  // під час самореєстрації вчителя профіль ще не створено
@@ -250,15 +252,24 @@
             : (b = [], () => {});
           return () => { u1(); u2(); };
         }
-        const ok = qs => cb(qs.docs.map(map), qs);
-        if (me.admin) return db.collection('messages').orderBy('atMs', 'desc').limit(1500).onSnapshot(ok, err);
+        /* листування вчитель ↔ вчитель: окрема колекція tchat, читають лише двоє учасників */
+        let T = null;
+        const mapT = d => { TT.add(d.id); return Object.assign({ id: d.id, tt: true }, d.data()); };
+        const uT = cb2 => db.collection('tchat').where('parts', 'array-contains', me.uid).onSnapshot(qs => { T = qs.docs.map(mapT); cb2(); }, e => { console.warn('chat-tt', e); T = []; cb2(); });
+        if (me.admin) {
+          let M = null; const pushA = () => { if (M && T) cb(M.concat(T)); };
+          const a1 = db.collection('messages').orderBy('atMs', 'desc').limit(1500).onSnapshot(qs => { M = qs.docs.map(map); pushA(); }, err);
+          const a2 = uT(pushA);
+          return () => { a1(); a2(); };
+        }
         /* вчитель: розмови своїх предметів + листування з адміністратором */
         const subs = (me.subjects || []).slice(0, 30);
         let A = subs.length ? null : [], B = null;
-        const push = () => { if (A && B) cb(A.concat(B)); };
+        const push = () => { if (A && B && T) cb(A.concat(B, T)); };
+        const u3 = uT(push);
         const u1 = subs.length ? db.collection('messages').where('course', 'in', subs).onSnapshot(qs => { A = qs.docs.map(map); push(); }, err) : () => {};
         const u2 = db.collection('messages').where('adm', '==', true).where('tuid', '==', me.uid).onSnapshot(qs => { B = qs.docs.map(map); push(); }, e => { console.warn('chat-adm', e); B = []; push(); });
-        return () => { u1(); u2(); };
+        return () => { u1(); u2(); u3(); };
       },
       async chatSend(m) {
         const u = auth.currentUser; if (!u) throw new Error('Немає входу');
@@ -267,21 +278,28 @@
         m.at = firebase.firestore.FieldValue.serverTimestamp();
         /* для автоматичного видалення через місяць (політика TTL у Firestore) */
         m.expireAt = firebase.firestore.Timestamp.fromMillis(m.atMs + 31 * 864e5);
+        if (m.tt) { m.read = false; const r = await db.collection('tchat').add(m); TT.add(r.id); return; }
         await db.collection('messages').add(m);
       },
       async chatMarkRead(ids) {
-        const batch = db.batch(); ids.slice(0, 400).forEach(id => batch.update(db.collection('messages').doc(id), { read: true }));
+        const batch = db.batch(); ids.slice(0, 400).forEach(id => batch.update(chatDoc(id), { read: true }));
         await batch.commit();
       },
       async chatMarkReadGroup(ids, uid) {
         const batch = db.batch(); ids.slice(0, 400).forEach(id => batch.update(db.collection('messages').doc(id), { readBy: firebase.firestore.FieldValue.arrayUnion(uid) }));
         await batch.commit();
       },
-      async chatEdit(id, text) { await db.collection('messages').doc(id).update({ text, edited: true, editedMs: Date.now() }); },
-      async chatDelete(id) { await db.collection('messages').doc(id).delete(); },
+      async chatEdit(id, text) { await chatDoc(id).update({ text, edited: true, editedMs: Date.now() }); },
+      async chatDelete(id) { await chatDoc(id).delete(); },
+      /* колеги-вчителі для листування вчитель ↔ вчитель */
+      async listColleagues() {
+        const u = auth.currentUser; const qs = await db.collection('users').where('role', '==', 'teacher').get();
+        return qs.docs.map(d => Object.assign({ uid: d.id }, d.data())).filter(t => !t.pending && !t.disabled && (!u || t.uid !== u.uid))
+          .map(t => ({ uid: t.uid, name: t.name || t.email || 'Вчитель', subjects: t.subjects || [] }));
+      },
       /* видалення застарілих повідомлень (старіших за місяць) — виконує вчитель або адміністратор */
       async chatCleanup(ids) {
-        for (let i = 0; i < ids.length; i += 400) { const batch = db.batch(); ids.slice(i, i + 400).forEach(id => batch.delete(db.collection('messages').doc(id))); await batch.commit(); }
+        for (let i = 0; i < ids.length; i += 400) { const batch = db.batch(); ids.slice(i, i + 400).forEach(id => batch.delete(chatDoc(id))); await batch.commit(); }
       },
       /* розклад уроків, імпортований зі «Шкільного розкладу» (без ПІБ учнів) */
       /* свідоцтва досягнень: certs/{клас}_{рік}; запис — глибоке злиття, щоб кілька вчителів не затирали одне одного */
