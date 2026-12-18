@@ -44,6 +44,31 @@
     return close;
   }
 
+  /* вбудований режим (сторінка у вікні поверх картки учня): без верхнього меню */
+  const EMBED = (() => { try { return new URLSearchParams(location.search).has('embed'); } catch (e) { return false; } })();
+  if (EMBED) { document.body.classList.add('embed');
+    /* Esc у вбудованій сторінці закриває вікно в батьківській (якщо всередині немає відкритого діалогу) */
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const m = document.getElementById('modal'); if (m && !m.hidden) return;
+      try { window.parent.postMessage({ ovClose: true }, '*'); } catch (x) { /* ignore */ } }); }
+  /* вікно поверх поточного (журнал, чат): сторінка порталу у фреймі; закриття — повернення туди, де були */
+  function openPanel(hash, title) {
+    const old = document.getElementById('ovPanel'); if (old) old.remove();
+    const sp = new URLSearchParams(location.search); sp.set('embed', '1');
+    const w = document.createElement('div'); w.id = 'ovPanel'; w.className = 'ov-panel';
+    w.innerHTML = `<div class="ov-box" role="dialog" aria-modal="true"><div class="ov-head"><b>${esc(title || '')}</b><button type="button" class="btn light sm" id="ovClose" title="Закрити (Esc)">✕ Закрити</button></div>
+      <iframe class="ov-frame" title="${esc(title || '')}" src="${location.pathname}?${sp.toString()}${hash}"></iframe><div class="ov-load"><span class="loader"><span></span></span></div></div>`;
+    document.body.appendChild(w);
+    const fr = w.querySelector('iframe'); fr.onload = () => { const l = w.querySelector('.ov-load'); if (l) l.remove(); };
+    const onMsg = e => { if (e.source === fr.contentWindow && e.data && e.data.ovClose) close(); };
+    const close = () => { w.remove(); document.removeEventListener('keydown', onKey, true); window.removeEventListener('message', onMsg); };
+    window.addEventListener('message', onMsg);
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    w.querySelector('#ovClose').onclick = close;
+    w.onclick = e => { if (e.target === w) close(); };
+    return close;
+  }
+
   const scripts = {};
   function loadScript(src) {
     if (scripts[src]) return scripts[src];
@@ -2685,13 +2710,14 @@
         <div class="card stat-tile"><div class="v">${r.done == null ? '—' : Math.round(r.done * 100) + '%'}</div><div class="k">Пройдено уроків</div></div></div>
       <h3 class="rs-h">За предметами</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>Предмет</th><th class="c">Середній</th><th style="min-width:130px">Уроки</th><th class="c">Спроб</th><th class="c">Остання</th><th></th></tr></thead><tbody>
         ${r.subs.map((x, i) => { const m = r.ms[i]; return `<tr><td>${esc(x.icon)} ${esc(x.name)}</td><td class="c"><span class="cell ${gradeClass(m.avg)}">${gt(m.avg, s.cls) ?? '—'}</span></td><td>${doneBar(m.done)}</td><td class="c">${m.attempts}</td><td class="c">${ago(m.last)}</td>
-          <td><a class="btn light sm" href="#/teacher/results/journal/${x.cls}/${x.id}" data-close title="Журнал">📒</a> <a class="btn light sm" href="#/chat/${x.id}/${s.uid}" data-close title="Написати учню">💬</a></td></tr>`; }).join('')}</tbody></table></div>
+          <td><button type="button" class="btn light sm" data-panel="#/teacher/results/journal/${x.cls}/${x.id}" data-ptitle="📒 Журнал · ${esc(x.name)} · ${x.cls} клас" title="Журнал">📒</button> <button type="button" class="btn light sm" data-panel="#/chat/${x.id}/${s.uid}" data-ptitle="💬 ${esc(s.name)} · ${esc(x.name)}" title="Написати учню">💬</button></td></tr>`; }).join('')}</tbody></table></div>
       <h3 class="rs-h">Усі спроби (${rs.length})</h3>
       <p class="muted" style="font-size:13px;font-weight:700;margin-bottom:8px">Зарахований тест блокується для учня. Щоб дозволити пройти його ще раз, видаліть спробу (✕).</p>
       <div id="attBox">${attHtml()}</div>
       <div class="m-actions"><button class="btn light" id="spMan">✍️ Зарахувати вручну</button><button class="btn brand" data-close>Закрити</button></div>`;
     modal(draw(), function mount(box, close) {
       const mb = box.querySelector('#spMan'); if (mb) mb.onclick = () => { close(); manualCreditDialog(D, { cls: s.cls, uid: s.uid }); };
+      box.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => openPanel(b.dataset.panel, b.dataset.ptitle));
       const ab = box.querySelector('#attBox');
       const bindAtt = () => {
         bindDayFold(ab, fold);
@@ -3921,6 +3947,7 @@
     } else if (w) { w.remove(); idleWarned = false; }
   }
   function idleStart() {
+    if (EMBED) return;
     if (idleTick) return;
     idleLocal = Date.now(); lsSet(IDLE_KEY, idleLocal);
     idleTick = setInterval(idleCheck, 1000);

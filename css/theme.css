@@ -1146,3 +1146,15 @@ a.ach-les:hover { background: #EEF2FF; } .ach-les.master { background: #FFFBEB; 
 .ch-ava { min-width: 40px; }
 #userchip .who { min-width: 0; }
 #userchip .who b { overflow-wrap: anywhere; }
+
+/* вікно поверх картки учня (журнал, чат) */
+.ov-panel { position: fixed; inset: 0; z-index: 260; display: grid; place-items: center; padding: 18px; background: rgba(30, 41, 80, .32); backdrop-filter: blur(4px); animation: fade .2s; }
+.ov-box { position: relative; width: min(1240px, 100%); height: min(92vh, 1000px); background: #fff; border-radius: 18px; box-shadow: 0 30px 80px rgba(15, 23, 42, .35); display: flex; flex-direction: column; overflow: hidden; }
+.ov-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px 10px 18px; border-bottom: 1px solid #E6EAF3; background: #F8FAFE; }
+.ov-head b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-frame { flex: 1; width: 100%; border: 0; background: #F6F8FD; }
+.ov-load { position: absolute; inset: 52px 0 0; display: grid; place-items: center; background: #F6F8FD; }
+@media (max-width: 640px) { .ov-panel { padding: 0; } .ov-box { height: 100%; border-radius: 0; } }
+/* вбудований режим: без верхнього меню й фону */
+body.embed .topbar, body.embed .bg-blobs { display: none !important; }
+body.embed .app { padding-top: 14px; }
