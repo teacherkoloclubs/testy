@@ -197,6 +197,7 @@
           <div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
           <div class="score-big" style="color:${passed ? (score >= 10 ? 'var(--ok)' : score >= 7 ? '#C67700' : 'var(--warn)') : 'var(--bad)'}">${bigHtml}</div>
           <h2>${!passed ? (SC === 'p' ? 'Тест не зараховано' : 'Спробуй ще раз — у тебе вийде!') : score >= 10 ? (SC === 'p' ? 'Чудово! 🎉' : 'Молодець! 🎉') : score >= 7 ? 'Добре! 👍' : SC === 'p' ? 'Зараховано' : 'Є результат! 👍'}</h2>
+          ${opts.levelNote ? opts.levelNote(score) : ''}
           <div class="result-stats">
             <span>✅ Повністю правильно: ${full} з ${n}</span>
             <span>⏱ Час: ${fmt(dur)}</span>

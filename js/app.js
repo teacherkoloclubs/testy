@@ -21,7 +21,7 @@
   const LVL_NAME = { В: 'високий', Д: 'достатній', С: 'середній', П: 'початковий' };
   const LVL_VAL = { В: 11, Д: 8, С: 5, П: 2 }; /* число, яким зберігається рівень, поставлений вручну */
   const gt = (v, cls) => { if (v == null || v === '') return null; const m = gmode(cls); return m === 'v' ? (v >= C.passScore ? 'V' : 'ф') : m === 'l' ? LVL_OF(v) : v; };
-  const gtitle = (v, cls) => { if (v == null) return ''; const m = gmode(cls); return m === 'v' ? (v >= C.passScore ? 'сформовано' : 'формується') : m === 'l' ? LVL_NAME[LVL_OF(v)] + ' рівень' : v + ' б.'; };
+  const gtitle = (v, cls) => { if (v == null) return ''; const m = gmode(cls); return m === 'v' ? (v >= C.passScore ? 'сформовано' : 'формується') : m === 'l' ? LVL_NAME[LVL_OF(v)] + ' рівень' : Math.round(v * 10) / 10 + ' б. · ' + LVL_NAME[LVL_OF(v)] + ' рівень'; };
   /* кнопки ручної оцінки: [показ, число, підказка] */
   const markOpts = cls => { const m = gmode(cls); return m === 'v' ? [['V', 10, 'сформовано'], ['ф', 3, 'формується']] : m === 'l' ? ['В', 'Д', 'С', 'П'].map(l => [l, LVL_VAL[l], LVL_NAME[l] + ' рівень']) : Array.from({ length: 12 }, (_, i) => [String(i + 1), i + 1, (i + 1) + ' б.']); };
   /* клас курсу за каталогом */
@@ -228,8 +228,8 @@
     top.hidden = !user;
     if (!user) return;
     const links = isAdmin()
-      ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/teacher/games', '🏆'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
-      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().length || user.homeroom ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ...(myClasses().some(k => k.cls <= 4) ? [['#/teacher/games', '🏆 Ігри']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
+      ? [['#/', 'Класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ['#/teacher/teachers', 'Вчителі'], ['#/teacher/subjects', 'Предмети'], ['#/teacher/schedule', 'Розклад'], ['#/teacher/certs', '🎓'], ['#/teacher/games', '🏆'], ['#/criteria', '📏'], ['#/chat', '💬 Чат'], ['#/help', '📖']]
+      : isTeacher() ? [['#/', 'Мої класи'], ['#/teacher/results', 'Результати'], ['#/teacher/students', 'Учні'], ...(myClasses().length || user.homeroom ? [['#/teacher/certs', '🎓 Свідоцтва']] : []), ...(myClasses().some(k => k.cls <= 4) ? [['#/teacher/games', '🏆 Ігри']] : []), ['#/criteria', '📏 Критерії'], ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']]
       : user.role === 'pending' ? []
       : user.offline ? [['#/', 'Предмети'], ['#/my', 'Результати на цьому комп’ютері'], ...(+user.cls <= 4 ? [['#/achievements', '🏆 Досягнення']] : [])]
       : [['#/', 'Мої предмети'], ['#/my', 'Мої результати'], ...(+user.cls <= 4 ? [['#/achievements', '🏆 Досягнення']] : []), ['#/chat', '💬 Чат'], ['#/help', '📖 Інструкція']];
@@ -769,6 +769,12 @@
         'Позначка <b>✍️</b> — оцінку поставив учитель: за роботу на уроці або за тест, виконаний на папері.',
         'Розділ <b>«Що пройти»</b> нагадує про тести за уроки, що вже минули ⏰.'],
         ['Середній бал за параграф рахується з оцінки за тест і оцінки за урок.']),
+      sec('kryterii', '📏', 'Як оцінюють мої результати', 'Оцінювання відбувається за критеріями закладу (наказ МОН № 722).', [
+        'Відкрий <b>📏 Як оцінюють мої результати</b> на сторінці «Мої результати» або кнопку <b>📏 Критерії оцінювання</b> на сторінці предмета.',
+        '<b>5–9 клас</b>: 12 балів, чотири рівні — початковий (1–3), середній (4–6), достатній (7–9), високий (10–12).',
+        '<b>3–4 клас</b>: рівні П, С, Д, В. <b>1–2 клас</b>: оцінка словами — учитель описує, що вже вдається і над чим попрацювати.',
+        'Після тесту біля оцінки з’являється назва рівня та підказка, що він означає.'],
+        ['Оцінюють не лише тести, а й роботу на уроці, проєкти, усні відповіді.', 'Поточні оцінки не ставлять за кожне завдання — важливий твій поступ.']),
       sec('chat', '💬', 'Чат з учителем', 'Запитай учителя, якщо щось незрозуміло.', [
         'Відкрий <b>💬 Чат</b> і обери предмет — це особиста розмова з учителем.',
         'Або обери <b>чат класу</b>, щоб спілкуватися з учителем і однокласниками.',
@@ -814,6 +820,14 @@
         '<b>📄 PDF</b> — завантажити журнал у PDF; <b>🖨 Друк</b> — надрукувати. Орієнтація сторінки (книжкова чи альбомна) обирається автоматично за шириною таблиці.',
         '<b>⬇️ CSV</b> — таблиця для Excel з усіма оцінками.'],
         ['Оцінку за урок учень бачить на сторінці предмета (✍️) та в «Моїх результатах».', 'Натисніть на ім’я учня, щоб переглянути всі його спроби.']),
+      sec('t-crit', '📏', 'Критерії оцінювання', 'Критерії закладу для 1–4 і 5–9 класів з усіх галузей (накази МОН № 722, № 813, № 1427).', [
+        'Відкрийте <b>📏 Критерії</b> у верхньому меню: документи згруповано за класами (1–4, 5–9), є пошук за назвою.',
+        'У кожному документі: загальні положення, групи результатів, загальна 12-бальна таблиця (5–9), критерії за циклами (5–6, 7–9) чи для 3–4 класу, особливості оцінювання. Для 1–4 класу — банк оцінювальних суджень і приклади за рівнями.',
+        'Кнопкою класу (наприклад, <b>7 клас</b>) показуються лише ті таблиці, що стосуються цього класу.',
+        'Із журналу кнопка <b>📏 Критерії</b> відкриває документ саме для цього предмета й класу; у вікні «Оцінка за урок» є підказка про рівні.',
+        'На сторінці предмета є картка <b>📏 Критерії оцінювання</b>; після тесту учень бачить свій рівень і його опис.',
+        'Кнопка <b>🖨 Друк</b> на сторінці документа друкує або зберігає його в PDF.'],
+        ['Для 1–2 класу портал показує «сформовано / формується», а критерії підказують формулювання вербальних суджень.', 'Фрази з банку суджень можна скопіювати кнопкою 📋 й вставити в коментар журналу чи чат.']),
       sec('t-certs', '🎓', 'Свідоцтва досягнень (1–9 класи)', 'Заповнення та друк свідоцтв за примірними формами МОН.', [
         '<b>1–4 класи</b> — примірні зразки № 1 (1–2 кл.) і № 2 (3–4 кл.) з Методичних рекомендацій (наказ МОН № 813 у редакції наказу від 30.11.2026 № 1985). Вкладка <b>📋 Оцінювання</b>: оберіть учня; «Характеристику навчальної діяльності» позначте <b>V</b> (сформовано) або залиште порожньою; результати навчання — за колонками І семестр / ІІ семестр / Річна: у 1–2 кл. <b>V</b>, у 3–4 кл. рівень <b>В / Д / С / П</b>. На вкладці «Учні…» — рішення педради та рекомендації вчителя.',
         'Відкрийте <b>🎓 Свідоцтва</b>, оберіть клас і навчальний рік. <b>Класний керівник</b> (призначає адміністратор на сторінці «Вчителі») заповнює все; <b>вчителі-предметники</b> вносять лише оцінки й коментарі своїх предметів.',
@@ -1049,6 +1063,7 @@
       if (p[0] === 'games') return await renderGames(p[1], p[2], p[3]);
       if (p[0] === 'chat') return await renderChat(p[1], p[2], p[3]);
       if (p[0] === 'help') return renderHelp(p[1]);
+      if (p[0] === 'criteria') return await renderCriteria(p[1], p[2]);
       if (p[0] === 'lab') return await renderLab(p[1], p[2]);
       if (p[0] === 'drill') return await renderDrill(p[1], p[2]);
       if (p[0] === 'teacher' && isStaff()) {
@@ -1180,6 +1195,7 @@
     const sims = await loadSims(id);
     const labs = await loadLabs(id);
     const plans = await loadPlans(id, course);
+    await loadCriteria().catch(() => null);
     const results = user.role === 'student' ? (await Store.myResults()).filter(r => r.course === id) : [];
     const bm = bestMap(results);
     const lessons = course.sections.flatMap(s => s.lessons);
@@ -1216,7 +1232,7 @@
       <nav class="card pnav" id="pnav" aria-label="Швидкий перехід до параграфа"><div class="pnav-h">🧭 Швидкий перехід до параграфа</div>
         ${course.sections.map(s => `<div class="pnav-row"><button type="button" class="pnav-sec" data-go="sec-${s.n}" style="--sc:${s.color || meta.color}" title="${esc(s.title)}">${s.n}</button><div class="pnav-chips">${s.lessons.map(l => `<button type="button" class="pnav-p ${user.role === 'student' && isDone(l.id) ? 'done' : ''}" data-go="les-${l.id}" title="${pm(id)}${l.n}. ${esc(l.title)}">${pm(id) === '§' ? '§' : ''}${l.n}</button>`).join('')}<button type="button" class="pnav-p pnav-t ${user.role === 'student' && isDone('section-' + s.n) ? 'done' : ''}" data-go="sum-${s.n}" title="Підсумковий тест за розділ ${s.n}">🏁</button></div></div>`).join('')}
       </nav>
-      ${hasUnits(id) ? unitsCard(id, results) : ''}${hasKr(id) ? krCard(id, results) : ''}${simsCount(sims) ? simsCard(id, sims) : ''}${labs.length ? labsCard(id, labs) : ''}${drillCard(id, course)}
+      ${hasUnits(id) ? unitsCard(id, results) : ''}${hasKr(id) ? krCard(id, results) : ''}${simsCount(sims) ? simsCard(id, sims) : ''}${labs.length ? labsCard(id, labs) : ''}${drillCard(id, course)}${critCard(meta)}
       ${course.sections.map(s => `
         <section class="section-block" id="sec-${s.n}">
           <div class="section-head"><span class="sn" style="--sc:${s.color || meta.color}">${s.n}</span><h2>${esc(s.title)}</h2><span class="tag">${s.lessons.length} ${plural(s.lessons.length, 'урок', 'уроки', 'уроків')}</span></div>
@@ -1588,11 +1604,12 @@
       }
     }
     const start = () => examGate(begin, title);
+    await loadCriteria().catch(() => null);
     const begin = () => {
       if (view) view.destroy();
       Protect.set(true, user.role === 'student');
       view = TestEngine.run($app, {
-        title, primary: !!course.primary, student: user.role === 'student', scale: gmode(),
+        title, primary: !!course.primary, student: user.role === 'student', scale: gmode(), levelNote: sc => levelNote(sc, meta),
         questions: TestEngine.pick(pool, Math.min(count, pool.length)),
         backHref: '#/course/' + id,
         crumbs: `<a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span><span>Тест</span>`,
@@ -1828,6 +1845,132 @@
     const nav = `<div class="sim-nav">${prev ? `<a class="btn light sm" href="#/lab/${id}/${prev.n}">← № ${prev.n}</a>` : ''}<a class="btn light sm" href="#/lab/${id}">Усі роботи</a>${next ? `<a class="btn light sm" href="#/lab/${id}/${next.n}">№ ${next.n} →</a>` : ''}</div>`;
     view = Labs.open($app, id, n, { crumbs, nav, toast, subtitle: `${meta.name} · ${meta.cls} клас · Розділ ${L.sec}. ${sec.title} · до § ${lessonNo(id, L.lesson) || ''}` });
   }
+  /* ===== Критерії оцінювання (data/criteria) ===== */
+  const loadCriteria = () => loadScript('data/criteria/index.js').then(() => window.CRITERIA);
+  const loadCritDoc = key => loadScript('data/criteria/' + key + '.js').then(() => (window.CRITERIA_DOCS || {})[key]);
+  const CRIT_LVL = [['П', 'Початковий', 1, 3], ['С', 'Середній', 4, 6], ['Д', 'Достатній', 7, 9], ['В', 'Високий', 10, 12]];
+  const critNorm = t => String(t || '').toLowerCase().replace(/[^а-яіїєґa-z]/g, '');
+  function critDocFor(id, cls, name) {
+    const C2 = window.CRITERIA; if (!C2) return null;
+    cls = +cls; const base = String(id || '').replace(/_.*$/, '');
+    const inG = d => !cls || d.grades.includes(cls);
+    return C2.docs.find(d => inG(d) && d.courses.includes(base))
+      || C2.docs.find(d => inG(d) && d.courses.some(c => c.replace(/\d+$/, '') === base.replace(/\d+$/, '')))
+      || C2.docs.find(d => inG(d) && name && critNorm(d.name) === critNorm(name))
+      || C2.docs.find(d => inG(d) && name && (critNorm(name).includes(critNorm(d.name)) || critNorm(d.name).includes(critNorm(name)))) || null;
+  }
+  function critCard(meta) {
+    const d = critDocFor(meta.id, meta.cls, meta.name); if (!d) return '';
+    const what = meta.cls <= 2 ? 'вербальне оцінювання й банк суджень' : meta.cls <= 4 ? 'рівні П · С · Д · В за групами результатів' : '12 балів · 4 рівні за групами результатів';
+    return `<a class="card lesson-row summary-row units-row sims-card crit-card" href="#/criteria/${d.key}/${meta.cls}">
+      <span class="ln">📏</span>
+      <div><h3>Критерії оцінювання</h3><div class="meta">${esc(d.name)} · ${meta.cls} клас · ${what}</div></div>
+      <div class="lesson-actions"><span class="btn light sm">Переглянути</span></div></a>`;
+  }
+  /* короткий опис рівня для результату тесту */
+  function levelNote(score, meta) {
+    const C2 = window.CRITERIA; if (!C2 || score == null) return '';
+    const cls = +((meta && meta.cls) || user.cls || 0);
+    const d = meta ? critDocFor(meta.id, cls, meta.name) : null;
+    const link = `<a href="#/criteria${d ? '/' + d.key + '/' + cls : ''}" target="_blank" rel="noopener">📏 Критерії оцінювання</a>`;
+    if (cls && cls <= 2) return `<div class="lvl-note"><b>${score >= C.passScore ? 'Результат сформовано' : 'Результат ще формується'}.</b> У 1–2 класі оцінка вербальна: учитель словами описує твої успіхи й наступний крок. ${link}</div>`;
+    if (cls && cls <= 4) { const L = LVL_OF(score), V = { П: 'потребує істотної підтримки', С: 'потребує ситуативної підтримки', Д: 'має посутні успіхи', В: 'має значні успіхи' };
+      return `<div class="lvl-note"><b>${LVL_NAME[L][0].toUpperCase() + LVL_NAME[L].slice(1)} рівень (${L})</b>: ${V[L]}. ${link}</div>`; }
+    const row = C2.scale.find(r => r.p === Math.max(1, Math.min(12, Math.round(score))));
+    if (!row) return '';
+    return `<div class="lvl-note"><b>${esc(row.lvl)} рівень${cls >= 5 ? ' · ' + row.p + ' б.' : ''}</b>: ${esc(row.cog.replace(/\s*\(далі – педагогічний працівник\)/, ''))}. ${link}</div>`;
+  }
+  /* підказка про рівні у вікні оцінювання */
+  function levelLegend(cls, id, name) {
+    const m = gmode(cls), d = critDocFor(id, cls, name);
+    const link = `<a href="#/criteria${d ? '/' + d.key + '/' + cls : ''}" target="_blank" rel="noopener">📏 Критерії${d ? ' · ' + esc(d.name) : ''}</a>`;
+    if (m === 'v') return `<p class="lvl-legend">1–2 клас: оцінювання вербальне (наказ № 722). Вербальна шкала: потребує істотної підтримки · потребує ситуативної підтримки · має посутні успіхи · має значні успіхи. ${link}</p>`;
+    if (m === 'l') return `<p class="lvl-legend"><b>П</b> — початковий · <b>С</b> — середній · <b>Д</b> — достатній · <b>В</b> — високий. ${link}</p>`;
+    return `<p class="lvl-legend">${CRIT_LVL.map(l => `<b>${l[2]}–${l[3]}</b> ${l[1].toLowerCase()}`).join(' · ')}. ${link}</p>`;
+  }
+  function critBlock(b, cls) {
+    const fix = t => esc(t).replace(/\[([^\]]{3,})\]/g, '<span class="cr-ph">$1</span>');
+    if (b[0] === 'h') return `<h${b[1] + 1} class="cr-h${b[1]}">${fix(b[2])}</h${b[1] + 1}>`;
+    if (b[0] === 'p') return `<p>${fix(b[1])}</p>`;
+    if (b[0] === 'li') return `<p class="cr-li">${fix(b[1])}</p>`;
+    if (b[0] === 'note') return `<div class="cr-note">💡 ${fix(b[1])}</div>`;
+    if (b[0] === 'q') return `<div class="cr-q"><span>${fix(b[1])}</span><button class="btn light xs" data-copy="${esc(b[1].replace(/^«|»\.?$/g, ''))}" title="Скопіювати">📋</button></div>`;
+    if (b[0] === 'ex') { const m = b[1].match(/^(\S+):\s*(.*)$/); const L = CRIT_LVL.find(x => x[1] === m[1]);
+      return `<div class="cr-ex lv-${L ? L[0] : ''}"><b>${esc(m[1])}</b><span>${fix(m[2])}</span><button class="btn light xs" data-copy="${esc(m[2].replace(/^«|»\.?$/g, ''))}" title="Скопіювати">📋</button></div>`; }
+    if (b[0] === 'scale') return critScale(cls);
+    if (b[0] === 't') { const [h, ...rows] = b[1]; const lvl = h.length === 5 && /Початковий/.test(h[1]);
+      return `<div class="tbl-wrap"><table class="tbl cr-tbl ${lvl ? 'cr-lvl' : ''}"><thead><tr>${h.map((c, i) => `<th class="${lvl && i ? 'lv-' + CRIT_LVL[i - 1][0] : ''}">${fix(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i === 0 ? ' class="cr-first"' : ''}>${fix(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+    return '';
+  }
+  function critScale(cls) {
+    const C2 = window.CRITERIA; if (!C2) return '';
+    return `<div class="tbl-wrap"><table class="tbl cr-tbl cr-scale"><thead><tr><th>Рівень</th><th>Бал</th><th>Когнітивні процеси</th><th>Навчальна діяльність</th><th>Самостійність</th><th>Комунікація та взаємодія</th><th>Частота вияву</th></tr></thead><tbody>${C2.scale.map((r, i) => { const L = CRIT_LVL.find(x => r.p >= x[2] && r.p <= x[3]);
+      return `<tr class="lv-${L[0]}">${r.p === L[2] ? `<td rowspan="3" class="cr-lv"><b>${esc(r.lvl)}</b></td>` : ''}<td class="c"><b>${r.p}</b></td><td>${esc(r.cog)}</td><td>${esc(r.act)}</td><td>${esc(r.self)}</td><td>${esc(r.comm)}</td><td>${esc(r.freq)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  /* фільтр блоків документа за класом: ховає розділи інших циклів / ступенів */
+  function critFilter(blocks, cls) {
+    if (!cls) return blocks;
+    const out = []; let skip = false, lvl = 9;
+    const other = t => {
+      if (/5[–-]6 КЛАС|ПЕРШИМ \(АДАПТАЦІЙНИМ\) ЦИКЛОМ/i.test(t) && !/7[–-]9/.test(t)) return cls > 6;
+      if (/7[–-]9 КЛАС|ДРУГИМ|БАЗОВОГО ПРЕДМЕТНОГО/i.test(t)) return cls < 7;
+      if (/АДАПТАЦІЙНИМ ЦИКЛОМ\s*[–-]\s*6 КЛАС/i.test(t)) return cls !== 6;
+      if (/^\d+\.\s*1[–-]2 клас/i.test(t)) return cls > 2;
+      if (/^\d+\.\s*(Практичні приклади.*\(3[–-]4 клас\)|3[–-]4 клас)/i.test(t)) return cls < 3;
+      return false;
+    };
+    for (const b of blocks) {
+      if (b[0] === 'h' && b[1] <= lvl) { skip = false; lvl = 9; }
+      if (b[0] === 'h' && b[1] === 2 && other(b[2])) { skip = true; lvl = 2; continue; }
+      if (!skip) out.push(b);
+    }
+    return out;
+  }
+  async function renderCriteria(key, clsArg) {
+    $app.innerHTML = '<div class="loader"><span></span></div>';
+    const C2 = await loadCriteria();
+    const myCls = user.role === 'student' ? +user.cls : 0;
+    if (!key) {
+      const lvls = `<div class="card cr-intro"><h2>Як оцінюють результати навчання</h2>
+        <div class="cr-steps">
+          <div class="lv-П"><b>1–2 клас</b><span>Вербальне оцінювання: учитель словами описує поступ. Шкала: потребує істотної підтримки · ситуативної підтримки · має посутні успіхи · має значні успіхи.</span></div>
+          <div class="lv-С"><b>3–4 клас</b><span>Рівнева шкала: <b>П</b> початковий · <b>С</b> середній · <b>Д</b> достатній · <b>В</b> високий (поточне — вербально або за рівнями за рішенням педради).</span></div>
+          <div class="lv-В"><b>5–9 клас</b><span>12 балів: 1–3 початковий · 4–6 середній · 7–9 достатній · 10–12 високий. Критерії конкретизовано за групами результатів і циклами 5–6 та 7–9.</span></div>
+        </div><p class="muted" style="margin-top:10px;font-weight:700">Основа: наказ МОН № 722 від 04.05.2026, методичні рекомендації № 813 (1–4 кл.) та № 1427 (5–9 кл.), Державні стандарти. На порталі: 1–2 кл. — «сформовано / формується», 3–4 кл. — П/С/Д/В, 5–9 кл. — бали.</p></div>`;
+      const shown = C2.docs.filter(d => !myCls || d.grades.includes(myCls));
+      const grp = (t, f) => { const L = shown.filter(f); return L.length ? `<h2 class="cr-gh">${t}</h2><div class="cr-grid">${L.map(d => `<a class="card cr-doc" href="#/criteria/${d.key}${myCls ? '/' + myCls : ''}" data-q="${esc(critNorm(d.name + d.title.join(' ')))}"><span class="cr-ico">${d.icon}</span><div><b>${esc(d.name)}</b><small>${d.grades[0]}–${d.grades[d.grades.length - 1]} клас${d.courses.length ? ' · є матеріали на порталі' : ''}</small></div></a>`).join('')}</div>` : ''; };
+      $app.innerHTML = `<div class="page-head"><div><h1>📏 Критерії оцінювання</h1><p>${myCls ? myCls + ' клас · ' : ''}${shown.length} ${plural(shown.length, 'документ', 'документи', 'документів')} закладу</p></div>
+        <input class="input" id="crQ" placeholder="🔍 Пошук предмета…" style="max-width:260px"></div>
+        ${lvls}${grp('🎒 1–4 класи (початкова освіта)', d => d.grades[0] < 5)}${grp('📘 5–9 класи (базова середня освіта)', d => d.grades[0] >= 5)}
+        ${!myCls ? `<h2 class="cr-gh">Загальна 12-бальна шкала (5–9 класи)</h2>${critScale()}` : ''}`;
+      const q = $app.querySelector('#crQ');
+      q.oninput = () => { const v = critNorm(q.value); $app.querySelectorAll('.cr-doc').forEach(a => a.style.display = !v || a.dataset.q.includes(v) ? '' : 'none'); };
+      return;
+    }
+    const d = C2.docs.find(x => x.key === key);
+    if (!d) { location.hash = '#/criteria'; return; }
+    const doc = await loadCritDoc(key);
+    let cls = +clsArg || 0; if (myCls && d.grades.includes(myCls)) cls = myCls; if (cls && !d.grades.includes(cls)) cls = 0;
+    const blocks = critFilter(doc.blocks, cls);
+    const heads = blocks.map((b, i) => b[0] === 'h' && b[1] === 2 ? [i, b[2]] : null).filter(Boolean);
+    const links = d.courses.map(c => catalogSubject(c)).filter(m => m && !m.archived && m.ready && (!cls || m.cls === cls) && (user.role !== 'student' || m.cls === user.cls) && canCourse(m.id));
+    $app.innerHTML = `<div class="crumbs"><a href="#/criteria">Критерії оцінювання</a><span>›</span><span>${esc(d.name)}</span></div>
+      <div class="course-hero cr-hero" style="--c:#5B6CF0"><div><h1>${esc(d.title[0])}</h1><p>${esc(d.title.slice(1).join(' · '))}</p>
+        <div class="cr-cls">${myCls ? '' : `<a class="btn ${!cls ? 'brand' : 'light'} sm" href="#/criteria/${key}">Усі класи</a>${d.grades.map(g => `<a class="btn ${cls === g ? 'brand' : 'light'} sm" href="#/criteria/${key}/${g}">${g} клас</a>`).join('')}`}
+          <button class="btn light sm" id="crPrint">🖨 Друк</button></div>
+        ${links.length ? `<p style="margin-top:10px;font-size:14px">Матеріали на порталі: ${links.map(m => `<a style="color:inherit;text-decoration:underline" href="#/course/${m.id}">${esc(m.name)} · ${m.cls} кл.</a>`).join(', ')}</p>` : ''}
+      </div><div class="big-ico">${d.icon}</div></div>
+      <div class="cr-layout"><nav class="card cr-toc">${heads.map(([i, t]) => `<a href="javascript:void(0)" data-go="crh${i}">${esc(t.replace(/^РОЗДІЛ\s+/, ''))}</a>`).join('')}</nav>
+      <article class="card cr-doc-body" id="crBody">${blocks.map((b, i) => (b[0] === 'h' && b[1] === 2 ? `<span id="crh${i}"></span>` : '') + critBlock(b, cls)).join('')}
+        <p class="muted cr-src">Джерело: ${esc(d.file)} (документ закладу). ${cls ? 'Показано розділи для ' + cls + ' класу.' : ''}</p></article></div>`;
+    $app.querySelectorAll('[data-go]').forEach(a => a.onclick = () => { const el = document.getElementById(a.dataset.go); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    $app.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Скопійовано'); } catch (e) { toast('Не вдалося скопіювати'); } });
+    $app.querySelector('#crPrint').onclick = () => {
+      const w = window.open('', '_blank'); if (!w) { toast('Дозвольте спливні вікна для друку'); return; }
+      w.document.write(`<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>${esc(d.title[0])}</title><style>body{font:12pt/1.45 "Times New Roman",serif;margin:18mm}h1{font-size:15pt;text-align:center}h3,h4,h5{margin:14px 0 6px}table{border-collapse:collapse;width:100%;margin:8px 0;font-size:10pt}td,th{border:1px solid #444;padding:4px 6px;vertical-align:top}th{background:#eee}.cr-li{margin-left:18px}.cr-li:before{content:"– "}.cr-q,.cr-ex,.cr-note{margin:4px 0 4px 18px}button{display:none}.cr-ph{color:#777}</style></head><body><h1>${esc(d.title.join(' '))}</h1>${$app.querySelector('#crBody').innerHTML}</body></html>`);
+      w.document.close(); setTimeout(() => w.print(), 300);
+    };
+  }
   function simsCard(id, sims) {
     const n = simsCount(sims);
     return `<a class="card lesson-row summary-row units-row sims-card" href="#/sims/${id}">
@@ -2061,7 +2204,7 @@
     $app.innerHTML = '<div class="loader"><span></span></div>';
     const D = await studentSummary();
     const it = D.items;
-    const head = `<div class="page-head"><div><h1>Мої результати</h1><p>${esc(user.name)} · ${user.cls} клас</p></div></div>`;
+    const head = `<div class="page-head"><div><h1>Мої результати</h1><p>${esc(user.name)} · ${user.cls} клас</p></div><a class="btn light sm" href="#/criteria">📏 Як оцінюють мої результати</a></div>`;
     if (!it.length) { $app.innerHTML = head + `<div class="card empty"><span class="e">📭</span>Поки немає курсів</div>`; return; }
     let tab = tabArg || ss.getItem('myTab') || 'all';
     if (tab !== 'all' && !it.some(x => x.s.id === tab)) tab = 'all';
@@ -2978,6 +3121,7 @@
     }
   }
   async function renderJournal(clsArg, courseArg, tabsHtml, lidArg) {
+    await loadCriteria().catch(() => null);
     const classes = myClasses().filter(c => visibleSubjects(c).length || isAdmin());
     const ready = classes.flatMap(k => visibleSubjects(k).filter(s => s.ready).map(s => ({ cls: k.cls, s })));
     let cls = +(clsArg || ss.getItem('rsCls') || (ready[0] && ready[0].cls) || 2);
@@ -3079,7 +3223,8 @@
         : `<div class="card empty"><span class="e">🧑‍🎓</span>У ${cls} класі ще немає учнів. <a href="#/teacher/students">Додати учнів</a></div>`}`;
     bind();
     $app.querySelectorAll('[data-jv]').forEach(b => b.onclick = () => { ss.setItem('jView:' + subj.id, b.dataset.jv); renderJournal(clsArg, courseArg, tabsHtml); });
-    $app.querySelector('#rTools').innerHTML = list.length ? `<button class="btn light sm" id="jPdf">📄 PDF</button> <button class="btn light sm" id="jPrn">🖨 Друк</button> <button class="btn light sm" id="csv">⬇️ CSV (Excel)</button>` : '';
+    { const cd = critDocFor(subj.id, cls, subj.name);
+    $app.querySelector('#rTools').innerHTML = (list.length ? `<button class="btn light sm" id="jPdf">📄 PDF</button> <button class="btn light sm" id="jPrn">🖨 Друк</button> <button class="btn light sm" id="csv">⬇️ CSV (Excel)</button> ` : '') + `<a class="btn light sm" href="#/criteria/${cd ? cd.key : ''}${cd ? '/' + cls : ''}" title="Критерії оцінювання ${cd ? esc(cd.name) : ''} · ${cls} клас">📏 Критерії</a>`; }
     const docTitle = `Журнал · ${subj.name} · ${cls} клас${jv === 'all' ? '' : ' · розділ ' + jv.slice(3)}`;
     const pdfBtn = $app.querySelector('#jPdf'), prnBtn = $app.querySelector('#jPrn');
     if (pdfBtn) pdfBtn.onclick = () => journalExport($app.querySelector('#jPrint'), docTitle, 'pdf', `zhurnal_${cls}klas_${subj.id}${jv === 'all' ? '' : '_' + jv}.pdf`);
@@ -3091,6 +3236,7 @@
       const cur = old.length ? Math.max(...old.map(r => r.score)) : null;
       modal(`<h2>Оцінка за урок</h2><p class="muted" style="font-weight:700;margin-bottom:12px">${esc(s.name)} · ${esc(pn(l))}. ${esc(l.title)}${best(bestMap(byUser[uid] || []), l.id) != null ? '<br>Оцінка за тест: <b>' + best(bestMap(byUser[uid] || []), l.id) + '</b>' : ''}</p>
         <div class="mk-grid ${gmode() !== 'p' ? 'mk-few' : ''}">${markOpts().map(([t, v, tip]) => `<button type="button" class="cell ${gradeClass(v)} mk-v ${cur != null && gt(v) === gt(cur) ? 'on' : ''}" data-v="${v}" title="${tip}">${t}</button>`).join('')}</div>
+        ${levelLegend(cls, subj.id, subj.name)}
         <div class="form-error" id="mkErr"></div>
         <div class="m-actions">${cur != null ? '<button class="btn danger" id="mkDel">🗑 Прибрати оцінку</button>' : ''}<button class="btn light" data-close>Скасувати</button></div>`, (box, close) => {
         const done = async (v) => {
