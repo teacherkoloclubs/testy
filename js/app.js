@@ -167,7 +167,7 @@
   /* номер параграфа уроку (з індексу уроків) і назва спроби з номером: «§ 5 · Тест: …» */
   const lessonNo = (course, lid) => { const ix = (window.LESSON_INDEX || {})[course]; const l = ix && ix.l.find(x => x[0] === lid); return l ? l[1] : null; };
   /* позначка номера уроку: § — параграф підручника; для англійської — «Урок» */
-  const pm = id => /^eng\d/.test(id || '') ? 'Урок' : '§';
+  const pm = id => /^eng\d|^(art|ukr|yds|math)[1-4]$/.test(id || '') ? (/^yds/.test(id) ? 'Тиждень' : 'Урок') : '§';
   const resTitle = r => { const n = r.kind === 'lesson' ? lessonNo(r.course, r.testId) : null; return (n != null ? pm(r.course) + ' ' + n + ' · ' : '') + (r.title || ''); };
   /* класи, які бачить користувач: адміністратор — усі, вчитель — де є його предмети */
   const myClasses = () => isTeacher() ? CATALOG.filter(k => !hiddenFor(k) && (visibleSubjects(k).length || (user.classes || []).includes(k.cls))) : CATALOG;
