@@ -2,4 +2,4 @@
    Підручник: І. Грущинська. «Я досліджую світ. 3 клас. Частина 1». Підручник для 3 класу ЗЗСО. — Освіта, 2020
    Уроки відповідають параграфам підручника. Формат питання: { q, e, a: [варіанти], c: [індекси правильних] } */
 window.COURSES = window.COURSES || {};
-window.COURSES.yds3 = {"id": "yds3","cls": 3,"title": "Я досліджую світ","textbook": {"title": "Я досліджую світ. 3 клас. Частина 1","grade": 3,"part": "","authors": "І. Грущинська","publisher": "Освіта","year": 2020,"approval": "Рекомендовано МОН України"},"parts": ["yds3/s1.js","yds3/s2.js","yds3/s3.js","yds3/s4.js"],"sections": []};
+window.COURSES.yds3 = {"id": "yds3","cls": 3,"title": "Я досліджую світ","textbook": {"title": "Я досліджую світ. 3 клас. Частина 1","grade": 3,"part": "","authors": "І. Грущинська","publisher": "Освіта","year": 2020,"approval": "Рекомендовано МОН України"},"parts": ["yds3/s1.js","yds3/s2.js","yds3/s3.js","yds3/s4.js"],"games": ["yds3/g1.js","yds3/g2.js","yds3/g3.js"],"sections": []};

@@ -2,4 +2,4 @@
    Підручник: Н. Листопад. «Математика. 3 клас (у 2-х частинах)». Підручник для 3 класу ЗЗСО. — Оріон, 2020
    Уроки відповідають параграфам підручника. Формат питання: { q, e, a: [варіанти], c: [індекси правильних] } */
 window.COURSES = window.COURSES || {};
-window.COURSES.math3 = {"id": "math3","cls": 3,"title": "Математика","textbook": {"title": "Математика. 3 клас (у 2-х частинах)","grade": 3,"part": "","authors": "Н. Листопад","publisher": "Оріон","year": 2020,"approval": "наказ МОН України від 21.02.2020 № 271"},"parts": ["math3/s1.js","math3/s2.js","math3/s3.js","math3/s4.js","math3/s5.js","math3/s6.js"],"sections": []};
+window.COURSES.math3 = {"id": "math3","cls": 3,"title": "Математика","textbook": {"title": "Математика. 3 клас (у 2-х частинах)","grade": 3,"part": "","authors": "Н. Листопад","publisher": "Оріон","year": 2020,"approval": "наказ МОН України від 21.02.2020 № 271"},"parts": ["math3/s1.js","math3/s2.js","math3/s3.js","math3/s4.js","math3/s5.js","math3/s6.js"],"games": ["math3/g1.js","math3/g2.js","math3/g3.js"],"sections": []};
