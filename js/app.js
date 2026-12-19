@@ -1081,6 +1081,13 @@
       $app.innerHTML = `<div class="empty"><span class="e">😵</span>Помилка: ${esc(e.message)}<br><br><a class="btn light" href="#/">На головну</a></div>`;
     }
   }
+  /* кнопки «📒 Журнал» біля параграфів відкривають журнал у спливаючому вікні */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a.j-btn'); if (!a || EMBED || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const row = a.closest('.lesson-row'), t = row && row.querySelector('h3');
+    openPanel(a.getAttribute('href'), '📒 Журнал' + (t ? ' · ' + t.textContent.trim() : ''));
+  });
   window.addEventListener('hashchange', route);
 
   /* ---------------- вхід ---------------- */
@@ -3196,7 +3203,7 @@
         <div class="card stat-tile"><div class="v">${rowsData.filter(r => r.final != null).length}</div><div class="k">Склали річний тест</div></div>
       </div>
       ${focusL && list.length ? `<div class="card j-lesson-bar"><div><b>✍️ Оцінки за урок</b><span>${esc(pn(focusL))}. ${esc(focusL.title)} · ${cls} клас · ${esc(subj.name)}</span></div>
-        <div class="j-lesson-act"><button class="btn brand sm" id="jBulk">✍️ Виставити оцінки класу</button><a class="btn light sm" href="#/course/${subj.id}">← До параграфів</a></div></div>` : ''}
+        <div class="j-lesson-act"><button class="btn brand sm" id="jBulk">✍️ Виставити оцінки класу</button>${EMBED ? `<button type="button" class="btn light sm" onclick="parent.postMessage({ovClose:true},'*')">✕ Закрити журнал</button>` : `<a class="btn light sm" href="#/course/${subj.id}">← До параграфів</a>`}</div></div>` : ''}
       ${list.length ? `<div class="fchips j-tabs"><button class="fchip ${jv === 'all' ? 'on' : ''}" data-jv="all">📊 Огляд за розділами</button>${course.sections.map(x => `<button class="fchip ${jv === 'sec' + x.n ? 'on' : ''}" data-jv="sec${x.n}" title="${esc(x.title)}">Розділ ${x.n}</button>`).join('')}</div>
         <div class="card table-wrap j-wrap" id="jPrint">${jv === 'all' ? `<div class="j-sec-title j-print-only">${esc(subj.name)} · ${cls} клас · огляд за розділами</div><table class="tbl tbl-compact">
         <thead><tr><th class="sticky-col">Учень</th><th class="c">Середній</th><th class="c">Тести</th>
