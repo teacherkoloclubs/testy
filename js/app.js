@@ -4074,8 +4074,10 @@
   let idleLocal = Date.now();
   const idleLast = () => Math.max(idleLocal, lsGet(IDLE_KEY)); /* активність в будь-якій вкладці */
   function idleMark() {
-    if (!user || user.role !== 'student') return;
+    if (!user || user.role !== 'student' || !idleTick) return;
     const now = Date.now();
+    /* після сну ноутбука / повернення до вкладки перший рух мишки не повинен продовжувати прострочену сесію */
+    if (now - idleLast() >= IDLE_MS) return idleLogout();
     if (now - idleLocal < 2000 && !idleWarned) return;
     idleLocal = now; lsSet(IDLE_KEY, now);
     if (idleWarned) { idleWarned = false; const w = document.getElementById('idleWarn'); if (w) w.remove(); }
@@ -4109,6 +4111,11 @@
   ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll', 'input'].forEach(ev => document.addEventListener(ev, idleMark, { passive: true, capture: true }));
   /* після сну комп’ютера чи повернення у вкладку — одразу перевірити час */
   document.addEventListener('visibilitychange', () => { if (!document.hidden && idleTick) idleCheck(); });
+  window.addEventListener('focus', () => { if (idleTick) idleCheck(); });
+  window.addEventListener('pageshow', () => { if (idleTick) idleCheck(); });
+  /* виявлення «пробудження»: якщо між тіками таймера минуло багато часу — комп’ютер спав */
+  let idleBeat = Date.now();
+  setInterval(() => { const n = Date.now(); if (n - idleBeat > 30000 && idleTick) idleCheck(); idleBeat = n; }, 5000);
 
   /* офлайн-копія: замість входу — вибір класу */
   function renderOfflinePick() {
