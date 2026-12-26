@@ -269,6 +269,7 @@
 
   /* ---------------- чат: особисті розмови та групові чати «вчитель — клас» ---------------- */
   let CHAT = { list: [], unsub: null, uid: null, ready: false };
+  let CHAT_DM = null; /* «відповісти особисто» з групового чату: { key, reply } */
   const CHAT_TTL = 30 * 864e5;                 /* повідомлення старші за місяць видаляються */
   const chatMine = m => m.from === user.uid;
   const chatUnreadFor = m => (m.adm || m.tt) ? (!m.read && m.from !== user.uid) : m.grp
@@ -526,6 +527,7 @@
         if (!sel && selKey && !student) { const st = roster && roster.find(s => s.uid === b); const si = subjInfo(a);
           sel = { key: selKey, uid: b, course: a, cls: st ? st.cls : si.cls, name: st ? st.name : 'Учень', title: `${st ? esc(st.name) : 'Учень'} <small>${st ? st.cls : si.cls} кл.</small>` }; }
       }
+      if (CHAT_DM && sel && sel.key === CHAT_DM.key) { replyTo = CHAT_DM.reply; CHAT_DM = null; }
       const msgs = sel ? CHAT.list.filter(m => sel.tt ? (m.tt && (m.parts || []).includes(sel.peer)) : m.tt ? false : sel.adm ? (m.adm && m.tuid === sel.tuid) : m.adm ? false : sel.grp ? (m.grp && m.course === sel.course && +m.gcls === +sel.cls) : (!m.grp && m.uid === sel.uid && m.course === sel.course)) : [];
       const si = sel ? subjInfo(sel.course) : null;
       const classSize = sel && sel.grp && roster ? roster.filter(s => +s.cls === +sel.cls).length : null;
@@ -552,7 +554,8 @@
       const bubbles = msgs.map(m => { const day = m.atMs ? new Date(m.atMs).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) : '';
         const sep = day !== lastDay ? `<div class="ch-day">${day}</div>` : ''; lastDay = day;
         const from = !chatMine(m) ? `<span class="ch-from">${m.role === 't' ? '🧑‍🏫 ' : m.role === 'a' ? '🛡 ' : ''}${esc(m.name || '')}</span>` : '';
-        const tools = `<button class="ch-act" data-reply="${m.id}" title="Відповісти">↩️</button><button class="ch-act" data-fwd="${m.id}" title="Переслати">↪️</button>` + (chatMine(m) ? `<button class="ch-act" data-edit="${m.id}" title="Редагувати">✏️</button>` : '') + (chatCanDelete(m) ? `<button class="ch-act" data-del="${m.id}" title="Видалити">🗑</button>` : '');
+        const dmOk = sel.grp && !chatMine(m) && m.from && m.course && (student ? (m.role === 't' || m.role === 'a') : m.role === 's');
+        const tools = `<button class="ch-act" data-reply="${m.id}" title="Відповісти">↩️</button>${dmOk ? `<button class="ch-act" data-dm="${m.id}" title="${student ? 'Відповісти вчителю особисто' : 'Відповісти особисто (лише ' + esc(m.name || 'учню') + ')'}">💬</button>` : ''}<button class="ch-act" data-fwd="${m.id}" title="Переслати">↪️</button>` + (chatMine(m) ? `<button class="ch-act" data-edit="${m.id}" title="Редагувати">✏️</button>` : '') + (chatCanDelete(m) ? `<button class="ch-act" data-del="${m.id}" title="Видалити">🗑</button>` : '');
         return `${sep}<div class="ch-msg ${chatMine(m) ? 'me' : ''} ${m.role === 't' && m.grp ? 'tch' : ''}" id="msg-${m.id}"><div class="ch-bub">${from}${fwdLbl(m)}${quote(m)}${errCard(m)}${m.bc ? `<span class="ch-bc">📣 Повідомлення для всього класу</span>` : ''}${m.img ? `<img class="ch-img" src="${esc(m.img)}" alt="скріншот" data-zoom>` : ''}${chatText(m.text || '')}<span class="ch-t">${m.edited ? '<i>ред.</i> ' : ''}${chatTime(m.atMs)}${ticks(m)}</span></div>${tools ? `<span class="ch-tools-m">${tools}</span>` : ''}</div>`; }).join('');
       $app.innerHTML = `
         <div class="page-head"><h1>💬 Чат</h1><p>${student ? 'Пиши вчителю особисто або спілкуйся в чаті класу. Повідомлення зберігаються місяць.' : (isAdmin() ? 'Розмови з учнями, групові чати класів і листування з вчителями.' : 'Особисті розмови з учнями, групові чати класів, листування з іншими вчителями і зв’язок з адміністратором.') + ' Можна вставляти скріншоти (Ctrl+V або 📎). Повідомлення старші за місяць видаляються автоматично.'}</p></div>
@@ -612,10 +615,21 @@
         replyTo = { id: m.id, name: chatMine(m) ? user.name : (m.name || ''), text: (chatPrev(m) || '').slice(0, 200) };
         showReply(); const t = $app.querySelector('#chText'); if (t) t.focus();
       });
+      /* відповісти особисто: відкрити особисту розмову з цитатою повідомлення з чату класу */
+      $app.querySelectorAll('[data-dm]').forEach(x => x.onclick = () => {
+        const m = CHAT.list.find(y => y.id === x.dataset.dm); if (!m) return;
+        const key = student ? user.uid + '|' + m.course : m.from + '|' + m.course;
+        CHAT_DM = { key, reply: { id: m.id, name: m.name || '', text: ('👥 з чату класу: ' + (chatPrev(m) || '')).slice(0, 200) } };
+        if (!student && roster && !roster.find(r => r.uid === m.from)) roster.push({ uid: m.from, name: m.name || 'Учень', cls: +(m.cls || m.gcls) });
+        location.hash = student ? `#/chat/${m.course}` : `#/chat/${m.course}/${m.from}`;
+      });
       /* перейти до процитованого повідомлення */
       $app.querySelectorAll('[data-goto]').forEach(x => x.onclick = e => { e.preventDefault();
         const el = document.getElementById('msg-' + x.dataset.goto);
-        if (!el) { toast('Початкове повідомлення вже видалене'); return; }
+        if (!el) { const g = CHAT.list.find(y => y.id === x.dataset.goto && y.grp);
+          if (g) { location.hash = student ? `#/chat/grp/${g.course}` : `#/chat/grp/${g.course}/${g.gcls || g.cls}`;
+            setTimeout(() => { const e2 = document.getElementById('msg-' + g.id); if (e2) { e2.scrollIntoView({ block: 'center' }); e2.classList.add('ch-flash'); setTimeout(() => e2.classList.remove('ch-flash'), 1600); } }, 400); return; }
+          toast('Початкове повідомлення вже видалене'); return; }
         el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('ch-flash'); setTimeout(() => el.classList.remove('ch-flash'), 1600); });
       /* переслати повідомлення */
       $app.querySelectorAll('[data-fwd]').forEach(x => x.onclick = () => {
@@ -779,7 +793,7 @@
         'Відкрий <b>💬 Чат</b> і обери предмет — це особиста розмова з учителем.',
         'Або обери <b>чат класу</b>, щоб спілкуватися з учителем і однокласниками.',
         'Напиши повідомлення й натисни «Надіслати». Скріншот додай кнопкою 📎 або <b>Ctrl+V</b>.',
-        'Щоб відповісти на конкретне повідомлення, наведи на нього й натисни <b>↩️</b>; <b>↪️</b> — переслати.'],
+        'Щоб відповісти на конкретне повідомлення, наведи на нього й натисни <b>↩️</b>; <b>↪️</b> — переслати; у чаті класу <b>💬</b> біля повідомлення вчителя — відповісти йому особисто (інші учні не побачать).'],
         ['Будь ввічливим: чат бачить учитель.', 'Повідомлення зберігаються місяць.'])
     ];
     const teacher = [
@@ -847,7 +861,7 @@
         '<b>🧑‍🏫 Вчителю</b> — особисте листування з іншим вчителем школи: оберіть вчителя зі списку. Розмову бачите лише ви двоє.',
         '<b>🛡 Адміністратор</b> — окрема розмова з адміністратором порталу.',
         'Скріншот додайте кнопкою 📎 або <b>Ctrl+V</b>; своє повідомлення можна редагувати чи видалити.',
-        'Наведіть на повідомлення: <b>↩️</b> — відповісти (з цитатою), <b>↪️</b> — переслати в іншу розмову.'],
+        'Наведіть на повідомлення: <b>↩️</b> — відповісти (з цитатою), <b>↪️</b> — переслати в іншу розмову. У чаті класу <b>💬</b> — відповісти учневі особисто: відкриється ваша особиста розмова з ним, а його повідомлення буде процитоване.'],
         ['Повідомлення зберігаються місяць.']),
       sec('t-err', '⚠️', 'Повідомити про помилку', 'Знайшли помилку в презентації, конспекті чи тесті?', [
         'Виділіть мишкою текст із помилкою — з’явиться червона кнопка <b>⚠️ Повідомити про помилку</b>.',
