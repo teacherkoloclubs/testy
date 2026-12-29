@@ -768,10 +768,12 @@
         ['Не виходь з повного екрана й не перемикай вкладки: кожен вихід бачить вчитель, а після 3 виходів тест завершиться автоматично.', 'Якщо тест не зараховано, його можна пройти ще раз.', 'Перескласти зарахований тест можна лише з дозволу вчителя.']),
       sec('dz', '🏠', 'Домашнє завдання та ігри', '', [
         'Кнопка <b>🏠 Д/з</b> біля параграфа відкриває творче домашнє завдання.',
+        'У <b>5–9 класах</b> кнопка <b>🎮 Ігри</b> є біля кожного параграфа. 5–6 клас: «Квест-карта розділу», «Детектив», «Ланцюжок», «Битва знань», «Кросворд». 7–9 клас: «Знавець», «Брейн-ринг на час», «Логічна сітка», «Дебати», «Ескейп-рум», «Кросворд на час». Запитання — із твого параграфа.',
         'Кнопка <b>🎮 Ігри</b> (у початковій школі) — 8 ігор до кожного уроку: 3 класичні (наприклад, «Знайди пару», «Склади слово», «Так чи ні?») і 5 анімованих — «Розклади по кошиках», «Що спочатку?», симуляція «Робот-помічник», «Перегони знань» і клавіатурний тренажер «Друкарик».',
         'За кожну гру отримуєш від 1 до 3 ⭐. У розділі <b>🏆 Досягнення</b> видно всі твої зірки й медалі.'], ['Ігри стають складнішими від класу до класу: у 4 класі робота треба програмувати.']),
       sec('sim', '🧪', 'Симуляції та лабораторні роботи', 'Інтерактивні моделі й віртуальні досліди до розділів.', [
         'Відкрий <b>🧪 Симуляцію</b> на сторінці предмета — змінюй параметри й спостерігай, що відбувається.',
+        'У живих моделях <b>тягни кольорові точки</b> пальцем або мишкою. З клавіатури: клавіша <b>Tab</b> і стрілки.',
         'Виконай завдання під моделлю й перевір відповідь.',
         'У <b>🔬 Лабораторній роботі</b> прочитай мету, обладнання й хід роботи.',
         'Проведи досліди на віртуальному стенді й натискай <b>«Записати в таблицю»</b>.',
@@ -855,6 +857,11 @@
         'До кожного уроку початкової школи — <b>8 ігор</b>: 3 класичні й 5 анімованих («Розклади по кошиках», «Що спочатку?», симуляція «Робот-помічник», «Перегони знань», «Друкарик»). Складність залежить від класу: у 1–2 кл. робот керується стрілками напряму, у 3 кл. — програмою, у 4 кл. — програмою з повторенням; у «Перегонах» з 3 кл. з’являється суперник на час, а в «Друкарику» з 3 кл. слова падають згори.',
         'Відкрийте <b>🏆 Ігри</b> у верхньому меню — рейтинг класу за зірками, кількість ігор і медалі кожного учня; «Детально» — уроки й медалі учня.',
         'Учень бачить лише <b>власні</b> досягнення. Рейтинг не оприлюднюйте перед класом — це не оцінки, а мотивація.'], []),
+      sec('t-games59', '🎮', 'Ігри для 5–9 класів', 'Ігри, що складаються із запитань і термінів параграфа.', [
+        'Кнопка <b>🎮 Ігри</b> є біля кожного параграфа 5–9 класів. Портал сам добирає запитання, терміни й пари з презентації, конспекту й тестів цього параграфа.',
+        '<b>5–6 класи</b>: «Квест-карта розділу», «Детектив», «Ланцюжок», «Битва знань», «Кросворд» (якщо матеріалу мало — ще й «Брейн-ринг на час»). <b>7–9 класи</b>: «Знавець», «Брейн-ринг на час», «Логічна сітка», «Дебати», «Ескейп-рум», «Кросворд на час».',
+        '«Знавця» й «Дебати» зручно проводити з усім класом на проєкторі.'],
+        ['Зірки за ігри не впливають на оцінки.', 'У «Дебатах» немає правильної сторони: гра вчить добирати аргументи.']),
       sec('t-chat', '💬', 'Чат', 'Спілкування з учнями, іншими вчителями та адміністратором.', [
         'Відкрийте <b>💬 Чат</b>: особисті розмови з учнями згруповано за предметами.',
         '<b>Чат класу</b> — повідомлення для всього класу (оголошення, домашнє завдання).',
@@ -1268,7 +1275,7 @@
                 <div class="lesson-actions">
                   <a class="btn light sm" href="#/slides/${id}/${l.id}">🎞 Презентація</a>
                   ${hasNotes(id) ? `<a class="btn light sm nt-btn" href="#/notes/${id}/${l.id}">📒 Конспект уроку</a>` : ''}
-                  ${window.Games && Games.has(id, l.id) ? `<a class="btn light sm game-btn" href="#/games/${id}/${l.id}">🎮 Ігри</a>` : ''}
+                  ${(window.Games && Games.has(id, l.id)) || +meta.cls >= 5 ? `<a class="btn light sm game-btn" href="#/games/${id}/${l.id}">🎮 Ігри</a>` : ''}
                   ${plans[l.id] ? (isStaff() ? `<a class="btn light sm" href="#/plan/${id}/${l.id}" title="План уроку й домашнє завдання">📋 План</a>` : (plans[l.id].hw ? `<a class="btn light sm" href="#/plan/${id}/${l.id}" title="Творче домашнє завдання">🏠 Д/з</a>` : '')) : ''}
                   ${testBtn(l.id, `#/test/${id}/lesson/${l.id}`, '📝 Тест')}
                   ${canJournal(id) ? `<a class="btn light sm j-btn" href="${journalHref(id, l.id)}" title="Журнал класу: виставити оцінки за урок">📒 Журнал</a>` : ''}
@@ -1497,6 +1504,7 @@
     const course = await loadCourse(id);
     if (course.primary) document.body.classList.add('theme-primary');
     const lesson = course.sections.flatMap(s => s.lessons).find(l => l.id === lid);
+    if (lesson && +meta.cls >= 5) return await renderArena(id, lid, gi, meta, course, lesson);
     if (!lesson || !Games.has(id, lid)) throw new Error('Ігри до цього уроку не знайдено');
     const o = { uid: user.uid, course: id, lesson: lid, href: i => `#/games/${id}/${lid}/${i}`, menuHref: `#/games/${id}/${lid}`,
       lvl: Math.min(4, Math.max(1, +meta.cls || 4)), /* складність ігор — за класом */
@@ -1509,6 +1517,27 @@
     const box = $app.querySelector('#gBox');
     if (gi == null) Games.menu(box, o);
     else view = Object.assign({ active: false }, Games.play(box, o, +gi));
+  }
+
+  /* ---------------- ігри для 5–9 класів (js/arena): зміст береться з уроку ---------------- */
+  async function loadArena() {
+    if (window.Arena && window.ARENA_DEBATES) return;
+    if (!document.getElementById('arenaCss')) { const c = document.createElement('link'); c.id = 'arenaCss'; c.rel = 'stylesheet'; c.href = 'css/arena.css?v=' + (window.APP_VERSION || ''); document.head.appendChild(c); }
+    await loadScript('js/arena/mine.js'); await loadScript('js/arena/debates.js'); await loadScript('js/arena/arena.js');
+  }
+  async function renderArena(id, lid, kind, meta, course, lesson) {
+    const here = location.hash; $app.innerHTML = '<div class="loader"><span></span></div>';
+    await loadArena();
+    let all = {}; try { all = user.role === 'student' && Store.myGameStars ? await Store.myGameStars() : {}; } catch (e) { /* немає зв’язку: лишаються зірки з браузера */ }
+    if (location.hash !== here) return;
+    const pre = `${id}~${lid}~`, stars = {}; for (const k in all) if (k.startsWith(pre)) stars[k.slice(pre.length)] = +all[k] || 0;
+    const o = { uid: user.uid, course, lid, cls: +meta.cls, stars, href: k => `#/games/${id}/${lid}/${k}`, menuHref: `#/games/${id}/${lid}`,
+      onStars: (k, best) => { if (user.role === 'student' && Store.saveGameStars) Store.saveGameStars({ [pre + k]: best }).catch(() => { /* зірки лишаються в браузері */ }); } };
+    $app.innerHTML = `<div class="crumbs"><a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span>${kind ? `<a href="${o.menuHref}">Ігри</a><span>›</span><span>${esc((Arena.META[kind] || {}).n || 'Гра')}</span>` : '<span>Ігри</span>'}</div>
+      <div class="page-head"><div><h1>${esc(lesson.emoji || '')} ${esc(lesson.title)}</h1><p>${pm(id)} ${lesson.n} · ігри до уроку</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn light" href="#/slides/${id}/${lid}">🎞 Презентація</a><a class="btn light" href="#/test/${id}/lesson/${lid}">📝 Тест</a></div></div><div id="gBox"></div>`;
+    const box = $app.querySelector('#gBox');
+    if (!kind) Arena.menu(box, o); else view = Object.assign({ active: false }, Arena.play(box, o, kind));
   }
 
   /* ---------------- «Кубохутір» — гра з блоків, 3 клас (js/blocks) ---------------- */
@@ -1853,7 +1882,7 @@
   const simsFlat = sims => Object.keys(sims).sort((a, b) => a - b).flatMap(n => sims[n].map((x, i) => ({ n: +n, i, x })));
   /* ---- лабораторні роботи (фізика 7–9) ---- */
   async function loadLabs(id) {
-    if (!/^(physics[789]|nature[56]|geo[6789]|civic[79]|law9)$/.test(id)) return [];
+    if (!/^(physics[789]|nature[56]|geo[6789]|civic[79]|law9|chem[789]|bio[789]|informatics[5-9]|business[89])$/.test(id)) return [];
     try { if (!window.Labs) await loadScript('js/labs.js'); if (!Labs.has(id)) await loadScript(`js/labs/${id}.js`); } catch (e) { console.warn('labs', e); return []; }
     return Labs.list(id);
   }
@@ -1878,6 +1907,7 @@
     const k = labs.findIndex(x => +x.n === +n); if (k < 0) { location.hash = '#/lab/' + id; return; }
     const L = labs[k], prev = labs[k - 1], next = labs[k + 1], sec = course.sections.find(z => z.n === L.sec) || { title: '' };
     const nav = `<div class="sim-nav">${prev ? `<a class="btn light sm" href="#/lab/${id}/${prev.n}">← № ${prev.n}</a>` : ''}<a class="btn light sm" href="#/lab/${id}">Усі роботи</a>${next ? `<a class="btn light sm" href="#/lab/${id}/${next.n}">№ ${next.n} →</a>` : ''}</div>`;
+    for (const f of L.libs || []) await loadScript(`js/sims/${f}.js`);
     view = Labs.open($app, id, n, { crumbs, nav, toast, subtitle: `${meta.name} · ${meta.cls} клас · Розділ ${L.sec}. ${sec.title} · до § ${lessonNo(id, L.lesson) || ''}` });
   }
   /* ===== Критерії оцінювання (data/criteria) ===== */

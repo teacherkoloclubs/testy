@@ -568,7 +568,7 @@ body { background-color: #F7F9FD; }
 .sim-tasks { margin-top: 18px; }
 .sim-h2 { font-size: 20px; margin-bottom: 4px; } .sim-tip { margin-bottom: 10px; font-weight: 600; }
 .sim-task { padding: 14px 18px; margin-bottom: 10px; } .sim-task.done { border-left: 5px solid var(--ok); }
-.sim-task-q { display: flex; gap: 10px; font-size: 16px; line-height: 1.5; font-weight: 600; }
+.sim-task-q { display: flex; gap: 10px; font-size: 16px; line-height: 1.5; font-weight: 600; } .sim-task-q > div { min-width: 0; overflow-wrap: anywhere; }
 .sim-task-n { flex: none; width: 28px; height: 28px; border-radius: 9px; background: #EEF0FF; color: var(--brand, #4F46E5); display: grid; place-items: center; font-weight: 900; }
 .sim-task-a { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0 38px; }
 .sim-task-a .input { width: 160px; font-weight: 800; }
@@ -1213,3 +1213,6 @@ body.embed .app { padding-top: 14px; }
 .cr-tbl{width:100%;table-layout:auto}
 .cr-layout>*{min-width:0}
 .cr-scale{font-size:12.5px}.cr-scale td,.cr-scale th{padding:6px 7px;min-width:0}.cr-scale td.cr-lv{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;width:28px}
+
+/* лабораторна на живій моделі: готові обчислення приховано, їх робить учень */
+.lab-blind .sim-live, .lab-blind .sim-read { display: none; }
