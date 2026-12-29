@@ -18,6 +18,8 @@
 
   const META = {
     parkour: { i: '🏝️', n: 'Паркур знань', a: '3D-пригода: біжи небесними островами, стрибай через пастки й відчиняй брами відповідями.' },
+    robots: { i: '🤖', n: 'Арена роботів', a: 'Командний бій 3 на 3: збирай енергоядра, а відповідями збільшуй рахунок своєї команди.' },
+    garden: { i: '🌻', n: 'Сад знань', a: 'Захисти сад від шкідників: відповідай, і рослини ростимуть, а між іграми покращуй їхні сорти.' },
     quest: { i: '🗺️', n: 'Квест-карта розділу', a: 'Пливи від острова до острова. Кожен острів — урок розділу з трьома випробуваннями.' },
     detective: { i: '🕵️', n: 'Детектив', a: 'Впізнай поняття за підказками. Що менше підказок відкриєш, то більше балів.' },
     chain: { i: '🔗', n: 'Ланцюжок', a: 'З’єднай ланки в правильній послідовності.' },
@@ -284,14 +286,19 @@
     api.tick(1000, () => { if (end) return; t++; const e = st.querySelector('[data-t]'); if (e) e.textContent = '⏱ ' + mmss(t); }); room();
   };
 
-  /* ================= 5–9: ПАРКУР ЗНАНЬ (3D), js/arena/parkour.js ================= */
+  /* ================= 5–9: 3D-ІГРИ: «Паркур знань», «Арена роботів» ================= */
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + '?v=' + (window.APP_VERSION || ''); s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
-  PLAY.parkour = (st, M, api) => {
+  /* запитання з варіантами для 3D-ігор: спершу з уроку, далі з пройдених уроків розділу */
+  const bank = M => { const norm = o => shuffle(o.qs.filter(q => q.a.length <= 4).map(q => ({ q: q.q, e: q.e, a: q.a, c: q.c, ex: q.ex }))), tf = o => shuffle(o.tf).map(x => ({ q: x.q, a: ['Правда', 'Неправда'], c: x.ok ? 0 : 1, ex: x.ex, tf: 1 })), terms = shuffle(M.terms.map(p => pairQ(p, M.terms)).filter(Boolean)).slice(0, 4), own = norm(M.own), otf = tf(M.own), r = []; while (own.length || otf.length) { r.push(...own.splice(0, 3)); r.push(...otf.splice(0, 1)); } return r.concat(shuffle(norm(M.past).concat(tf(M.past).slice(0, 6), terms))); };
+  const play3d = (file, name) => (st, M, api) => {
     st.innerHTML = '<div class="loader"><span></span></div>';
-    (async () => { if (!window.THREE3) await script('js/arena/three.js'); if (!window.ParkourGame) await script('js/arena/parkour.js'); })()
-      .then(() => { if (!api.dead()) window.ParkourGame(st, M, api, { esc, rt, shuffle, pairQ, plain }); })
-      .catch(e => { console.warn('parkour', e); if (!api.dead()) st.innerHTML = '<div class="ar-note no"><b>Гра не завантажилася.</b> Перевір інтернет і онови сторінку.</div>'; });
+    (async () => { if (!window.THREE3) await script('js/arena/three.js'); if (!window[name]) await script('js/arena/' + file); })()
+      .then(() => { if (!api.dead()) window[name](st, M, api, { esc, rt, shuffle, pairQ, plain, bank }); })
+      .catch(e => { console.warn(file, e); if (!api.dead()) st.innerHTML = '<div class="ar-note no"><b>Гра не завантажилася.</b> Перевір інтернет і онови сторінку.</div>'; });
   };
+  PLAY.parkour = play3d('parkour.js', 'ParkourGame');
+  PLAY.robots = play3d('robots.js', 'RobotsGame'); /* командна гра 3 на 3 */
+  PLAY.garden = play3d('garden.js', 'GardenGame'); /* захист саду з розвитком рослин */
 
   /* ---------- меню й запуск ---------- */
   const K = (o, k) => ['stars', o.uid, o.course.id, o.lid, k].join(':');
@@ -308,7 +315,10 @@
       const save = s => { if (s > best(o, k)) { LS.set(K(o, k), s); o.onStars && o.onStars(k, s); } };
       const start = () => { stop(); box.innerHTML = `<div class="card ar ar-play ${o.cls <= 6 ? 'jr' : 'sr'} k-${k}"><div class="ar-top"><span class="ar-ti">${META[k].i}</span><div><h2>${META[k].n}</h2><p>${META[k].a}</p></div></div><div class="ar-stage"></div></div>`;
         const st = box.querySelector('.ar-stage');
-        PLAY[k](st, M, { uid: o.uid, debates: debatesOf(o, M), save, rec: { get: (n, d) => LS.get(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), d), set: (n, v) => LS.set(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), v),
+        PLAY[k](st, M, { uid: o.uid, cls: o.cls, best: () => best(o, k),
+          /* зірки цієї гри в усіх параграфах: із браузера та з хмари, без повторів */
+          total() { const m = Object.assign({}, o.sum), pre = 'arena:stars:' + o.uid + ':'; try { for (let i = 0; i < localStorage.length; i++) { const x = localStorage.key(i); if (x.startsWith(pre) && x.endsWith(':' + k)) { const [c, l] = x.slice(pre.length).split(':'), id = `${c}~${l}~${k}`; m[id] = Math.max(+m[id] || 0, +JSON.parse(localStorage.getItem(x)) || 0); } } } catch (e) { /* сховище недоступне */ } return Object.keys(m).reduce((t, x) => t + (x.endsWith('~' + k) ? clamp(+m[x] || 0, 0, 3) : 0), 0); },
+          debates: debatesOf(o, M), save, rec: { get: (n, d) => LS.get(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), d), set: (n, v) => LS.set(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), v),
           /* рекорди з «привидом»: у браузері лишаються 12 останніх, щоб не забити сховище */
           ghost(v) { const key = ['rec', o.uid, o.course.id, o.lid, k, 'ghost'].join(':'), all = LS.get('pk:ghosts', []).filter(x => x !== key); all.push(key); while (all.length > 12) { try { localStorage.removeItem('arena:' + all.shift()); } catch (e) { break; } } LS.set('pk:ghosts', all); LS.set(key, v); } },
           tick(ms, f) { const id = setInterval(() => { if (!dead) f(); }, ms); off.push(() => clearInterval(id)); }, wait(ms, f) { const id = setTimeout(() => { if (!dead) f(); }, ms); off.push(() => clearTimeout(id)); }, keys(f) { off.push(keys(f)); }, off(f) { off.push(f); }, dead: () => dead || !document.body.contains(st), pref: { get: n => LS.get('pk:' + n, null), set: (n, v) => LS.set('pk:' + n, v) },
