@@ -17,6 +17,7 @@
   const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('arena:' + k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('arena:' + k, JSON.stringify(v)); } catch (e) { /* немає місця */ } } };
 
   const META = {
+    parkour: { i: '🏝️', n: 'Паркур знань', a: '3D-пригода: біжи небесними островами, стрибай через пастки й відчиняй брами відповідями.' },
     quest: { i: '🗺️', n: 'Квест-карта розділу', a: 'Пливи від острова до острова. Кожен острів — урок розділу з трьома випробуваннями.' },
     detective: { i: '🕵️', n: 'Детектив', a: 'Впізнай поняття за підказками. Що менше підказок відкриєш, то більше балів.' },
     chain: { i: '🔗', n: 'Ланцюжок', a: 'З’єднай ланки в правильній послідовності.' },
@@ -283,6 +284,15 @@
     api.tick(1000, () => { if (end) return; t++; const e = st.querySelector('[data-t]'); if (e) e.textContent = '⏱ ' + mmss(t); }); room();
   };
 
+  /* ================= 5–9: ПАРКУР ЗНАНЬ (3D), js/arena/parkour.js ================= */
+  const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + '?v=' + (window.APP_VERSION || ''); s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
+  PLAY.parkour = (st, M, api) => {
+    st.innerHTML = '<div class="loader"><span></span></div>';
+    (async () => { if (!window.THREE3) await script('js/arena/three.js'); if (!window.ParkourGame) await script('js/arena/parkour.js'); })()
+      .then(() => { if (!api.dead()) window.ParkourGame(st, M, api, { esc, rt, shuffle, pairQ, plain }); })
+      .catch(e => { console.warn('parkour', e); if (!api.dead()) st.innerHTML = '<div class="ar-note no"><b>Гра не завантажилася.</b> Перевір інтернет і онови сторінку.</div>'; });
+  };
+
   /* ---------- меню й запуск ---------- */
   const K = (o, k) => ['stars', o.uid, o.course.id, o.lid, k].join(':');
   const mineOf = o => ArenaMine(o.course, o.lid);
@@ -298,8 +308,10 @@
       const save = s => { if (s > best(o, k)) { LS.set(K(o, k), s); o.onStars && o.onStars(k, s); } };
       const start = () => { stop(); box.innerHTML = `<div class="card ar ar-play ${o.cls <= 6 ? 'jr' : 'sr'} k-${k}"><div class="ar-top"><span class="ar-ti">${META[k].i}</span><div><h2>${META[k].n}</h2><p>${META[k].a}</p></div></div><div class="ar-stage"></div></div>`;
         const st = box.querySelector('.ar-stage');
-        PLAY[k](st, M, { uid: o.uid, debates: debatesOf(o, M), save, rec: { get: (n, d) => LS.get(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), d), set: (n, v) => LS.set(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), v) },
-          tick(ms, f) { const id = setInterval(() => { if (!dead) f(); }, ms); off.push(() => clearInterval(id)); }, wait(ms, f) { const id = setTimeout(() => { if (!dead) f(); }, ms); off.push(() => clearTimeout(id)); }, keys(f) { off.push(keys(f)); },
+        PLAY[k](st, M, { uid: o.uid, debates: debatesOf(o, M), save, rec: { get: (n, d) => LS.get(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), d), set: (n, v) => LS.set(['rec', o.uid, o.course.id, o.lid, k, n].join(':'), v),
+          /* рекорди з «привидом»: у браузері лишаються 12 останніх, щоб не забити сховище */
+          ghost(v) { const key = ['rec', o.uid, o.course.id, o.lid, k, 'ghost'].join(':'), all = LS.get('pk:ghosts', []).filter(x => x !== key); all.push(key); while (all.length > 12) { try { localStorage.removeItem('arena:' + all.shift()); } catch (e) { break; } } LS.set('pk:ghosts', all); LS.set(key, v); } },
+          tick(ms, f) { const id = setInterval(() => { if (!dead) f(); }, ms); off.push(() => clearInterval(id)); }, wait(ms, f) { const id = setTimeout(() => { if (!dead) f(); }, ms); off.push(() => clearTimeout(id)); }, keys(f) { off.push(keys(f)); }, off(f) { off.push(f); }, dead: () => dead || !document.body.contains(st), pref: { get: n => LS.get('pk:' + n, null), set: (n, v) => LS.set('pk:' + n, v) },
           done(s, text, extra) { if (dead) return; stop(); s = clamp(Math.round(s), 0, 3); save(s); const i = ks.indexOf(k), nx = ks[i + 1];
             st.innerHTML = `<div class="ar-end"><div class="ar-bigs">${starsHtml(s)}</div><h3>${['Спробуй ще раз', 'Непогано', 'Дуже добре', 'Відмінно'][s]}</h3><p>${text || ''}</p>${extra || ''}<div class="ar-row"><button type="button" class="btn light" data-again>Грати ще раз</button>${nx ? `<a class="btn brand" href="${o.href(nx)}">${META[nx].i} ${META[nx].n}</a>` : ''}<a class="btn light" href="${o.menuHref}">Усі ігри</a></div></div>`; st.querySelector('[data-again]').onclick = start; } }); };
       start(); return { destroy() { dead = true; stop(); } };

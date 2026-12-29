@@ -74,9 +74,10 @@
   /* які ігри можливі: 5–6 та 7–9 класи */
   window.ArenaMine.kinds = function (M, cls, debate) {
     const k = [];
+    if (M.all.qs.length + M.all.tf.length >= 8) k.push('parkour');
     if (cls <= 6) { k.push('quest'); if (M.terms.length >= 6) k.push('detective'); if (M.orders.length) k.push('chain'); if (M.all.qs.length >= 8) k.push('battle'); if (M.cross.length >= 5) k.push('cross'); }
     else { if (M.all.qs.length >= 9) k.push('expert'); if (M.all.qs.length + M.all.tf.length >= 8) k.push('blitz'); if (M.sets4.length) k.push('grid'); if (debate) k.push('debate'); if (M.all.qs.length >= 6) k.push('escape'); if (M.cross.length >= 6) k.push('crosst'); }
-    if (cls <= 6 && k.length < 3 && M.all.qs.length + M.all.tf.length >= 8) k.push('blitz');
+    if (cls <= 6 && k.filter(x => x !== 'parkour').length < 3 && M.all.qs.length + M.all.tf.length >= 8) k.push('blitz');
     return k;
   };
 })();
