@@ -30,7 +30,7 @@
     },
     /* o: { uid, level, staff, saveStars(map) } */
     async open(root, o) {
-      await Promise.all([add('link', { rel: 'stylesheet', href: 'css/blocks.css' }), add('script', { src: 'js/blocks/world.js' }), add('script', { src: 'js/blocks/levels.js' }).then(() => add('script', { src: 'js/blocks/game.js' }))]);
+      await Promise.all([add('link', { rel: 'stylesheet', href: 'css/blocks.css?v=' + (window.APP_VERSION || '') }), add('script', { src: 'js/blocks/world.js?v=' + (window.APP_VERSION || '') }), add('script', { src: 'js/blocks/levels.js?v=' + (window.APP_VERSION || '') }).then(() => add('script', { src: 'js/blocks/game.js?v=' + (window.APP_VERSION || '') }))]);
       const stars = (ch, i) => { try { return +localStorage.getItem(key(o.uid, ch, i)) || 0; } catch (e) { return 0; } };
       return window.Kubohutir.open(root, {
         level: o.level, uid: o.uid, staff: o.staff, stars,
