@@ -89,6 +89,8 @@
 
   /* ============ 3. Сценарій-рішення: «Що б ти зробив(ла)?» ============ */
   reg('scenario', (stage, panel, cfg, api) => {
+    /* варіант відповіді: [текст, наслідок, бали] або [текст, бали, наслідок] — обидва порядки правильні */
+    cfg = { ...cfg, steps: cfg.steps.map(s => ({ ...s, opts: s.opts.map(o => typeof o[1] === 'number' ? [o[0], o[2], o[1]] : o) })) };
     let i = 0, pts = 0, log = [];
     const box = H.el('div', 'sc-box'); stage.appendChild(box);
     const rd = H.readout(panel, 'Твій шлях');

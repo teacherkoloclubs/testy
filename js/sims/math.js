@@ -1,332 +1,171 @@
-/* Симуляції з математики (5–6 класи) */
+/* Симуляції з математики (3, 5–6 класи), редакція 20261229a: «жива дошка».
+   Точки, фігури й гирьки тягнуться мишкою, пальцем або стрілками клавіатури. */
 (function () {
   const { reg, H } = window.Sims;
-  const { fmt, text, arrow, rrect } = H;
-  const C = { ink: '#1F2340', mute: '#6B6F8E', brand: '#4F46E5', blue: '#2563EB', red: '#E5484D', green: '#16A34A', orange: '#F59E0B', pink: '#EC4899', soft: '#EEF0FF', sky: '#F4F7FF' };
+  const { fmt, tx, vec, line, disc, poly, ball, block, clamp, snap, C, axes, fr, cv, rrect, neg } = H;
+  const TAU = Math.PI * 2;
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
   const lcm = (a, b) => a / gcd(a, b) * b;
-  const frac = (n, d) => { const g = gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return [n, d]; };
-  const ftxt = (n, d) => { [n, d] = frac(n, d); if (d === 1) return String(n).replace('-', '−'); const neg = n < 0, an = Math.abs(n), w = Math.floor(an / d), r = an % d; return (neg ? '−' : '') + (w ? w + ' ' : '') + r + '/' + d; };
-  /* малювання дробу «стовпчиком» */
-  const fdraw = (ctx, n, d, x, y, o = {}) => { const sz = o.size || 18; ctx.save(); ctx.font = `700 ${sz}px Inter, sans-serif`; ctx.fillStyle = o.color || C.ink; ctx.textAlign = 'center';
-    const w = Math.max(ctx.measureText(String(n)).width, ctx.measureText(String(d)).width) + 6; ctx.fillText(n, x, y - 4); ctx.fillText(d, x, y + sz + 2); ctx.fillRect(x - w / 2, y + 1, w, 2); ctx.restore(); return w; };
+  const frac = (n, d) => { const g = gcd(n, d); n /= g; d /= g; return d < 0 ? [-n, -d] : [n, d]; };
+  const ftxt = (n, d) => { [n, d] = frac(n, d); if (d === 1) return String(n).replace('-', '−'); const a = Math.abs(n), w = Math.floor(a / d); return (n < 0 ? '−' : '') + (w ? w + ' ' : '') + a % d + '/' + d; };
+  const fh = (n, d) => { [n, d] = frac(n, d); if (d === 1) return String(n).replace('-', '−'); const a = Math.abs(n), w = Math.floor(a / d); return (n < 0 ? '−' : '') + (w ? w + ' ' : '') + fr(a % d, d); };
+  const m1 = v => String(v).replace('-', '−');
+  /* дріб «стовпчиком» на полотні */
+  const fdraw = (c, n, d, x, y, col = C.ink, z = 20) => { tx(c, n, x, y - 5, { align: 'center', size: z, color: col }); tx(c, d, x, y + z, { align: 'center', size: z, color: col }); line(c, [[x - z * 0.7, y + 2], [x + z * 0.7, y + 2]], col, 2.4); };
+  H.M = { gcd, lcm, frac, ftxt, fh, fdraw, m1 };
 
   /* =============== Координатний промінь =============== */
   reg('numray', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 600, 300);
-    let step = 1, unit = 5, A, B, P, show = false, msg;
-    const X0 = 40, PX = 26; /* пікселів на поділку */
-    const gen = () => { const n = Math.floor(520 / PX); A = H.rnd(2, n - 2) * step; do { B = H.rnd(2, n - 2) * step; } while (B === A); P = 0; draw(); };
-    const xp = v => X0 + v / step * PX;
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff'); const n = Math.floor(540 / PX), y = 150;
-      ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(585, y); ctx.stroke(); arrow(ctx, 570, y, 590, y, C.ink, 2.5);
-      for (let i = 0; i <= n; i++) { const big = i % unit === 0; ctx.fillStyle = C.ink; ctx.fillRect(xp(i * step) - 1, y - (big ? 12 : 6), 2, big ? 24 : 12); if (big && i <= unit) text(ctx, fmt(i * step, 2), xp(i * step), y + 30, { align: 'center', bold: true }); }
-      text(ctx, 'O', X0 - 4, y - 18, { bold: true, align: 'center' });
-      const pt = (v, l, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xp(v), y, 7, 0, 7); ctx.fill(); text(ctx, l, xp(v), y - 22, { align: 'center', bold: true, color: col, size: 16 }); };
-      pt(A, show ? `A(${fmt(A, 2)})` : 'A', C.red); pt(B, show ? `B(${fmt(B, 2)})` : 'B', C.blue);
-      ctx.fillStyle = C.green; ctx.beginPath(); ctx.moveTo(xp(P), y + 8); ctx.lineTo(xp(P) - 9, y + 26); ctx.lineTo(xp(P) + 9, y + 26); ctx.fill(); text(ctx, `M(${fmt(P, 2)})`, xp(P), y + 64, { align: 'center', bold: true, color: C.green, size: 15 });
-      text(ctx, '⇆ перетягни зелений трикутник', 300, 270, { align: 'center', size: 11, color: C.mute });
-      api.state = { a: A, b: B, p: P, d: Math.abs(A - B) };
-      read.set([['Ціна поділки', fmt(step, 2)], ['Одиничний відрізок', unit + ' поділок'], ['Точка M', fmt(P, 2)], ['Відстань AB', show ? fmt(Math.abs(A - B), 2) : '?']]);
-    };
-    H.select(panel, { label: 'Ціна поділки', options: [['1', '1'], ['2', '2'], ['5', '5'], ['10', '10'], ['100', '100']], value: '1' }, v => { step = +v; gen(); });
-    H.select(panel, { label: 'Підписано через', options: [['5', '5 поділок'], ['10', '10 поділок'], ['2', '2 поділки']], value: '5' }, v => { unit = +v; draw(); });
-    H.buttons(panel, [['🎲 Нові точки', gen, 'brand']]);
-    H.check(panel, { label: 'Показати координати A і B', value: false }, v => { show = v; draw(); });
-    const read = H.readout(panel, 'Промінь');
-    H.note(panel, 'Щоб знайти координату точки, порахуй, скільки поділок від початку відліку O, і помнож на ціну поділки.');
-    H.drag(st, p => Math.abs(p.x - xp(P)) < 16 && p.y > 150, p => { P = Math.max(0, Math.round((p.x - X0) / PX)) * step; P = Math.min(P, Math.floor(540 / PX) * step); draw(); });
-    gen(); void msg;
-    return { destroy: () => st.destroy() };
+    const B = H.board(stage), A = B.view(620, 290, { fluid: true, bg: '#F3FBFF' }), N = 20; let step = 1, unit = 5, a, b, P = 0, show = false, hop = 1; const PX = () => (A.W - 62) / N, X = v => 30 + v / step * PX(), Yc = 160;
+    const gen = () => { a = H.rnd(2, N - 2) * step; do b = H.rnd(2, N - 2) * step; while (a === b); P = 0; B.paint(); };
+    B.draw(() => { const c = A.ctx, W = A.W, p = PX(); c.fillStyle = '#D8F0D0'; c.fillRect(0, Yc, W, 130); line(c, [[30, Yc], [W - 20, Yc]], C.ink, 3); vec(c, W - 40, Yc, W - 8, Yc, C.ink, 3); for (let i = 0; i <= N; i++) { const g = i % unit === 0; line(c, [[30 + i * p, Yc - (g ? 13 : 7)], [30 + i * p, Yc + (g ? 13 : 7)]], C.ink, g ? 2.6 : 1.4); if (g && i <= unit) tx(c, fmt(i * step), 30 + i * p, Yc + 34, { align: 'center', size: 16 }); } tx(c, 'O', 14, Yc - 16, { align: 'center', size: 16 });
+      const k = Math.round(P / step), big = k > 10 ? unit : 1; for (let i = 0; i < k; i += big) { const j = Math.min(k, i + big), x0 = 30 + i * p, x1 = 30 + j * p, h = Math.min(46, (x1 - x0) * 0.7 + 6); c.save(); c.strokeStyle = 'rgba(18,150,90,.7)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x0, Yc - 4); c.quadraticCurveTo((x0 + x1) / 2, Yc - 4 - h * 1.5, x1, Yc - 4); c.stroke(); c.restore(); }
+      if (show) { const l = Math.min(a, b), r = Math.max(a, b); line(c, [[X(l), 52], [X(r), 52]], C.violet, 3); [l, r].forEach(q => line(c, [[X(q), 44], [X(q), 60]], C.violet, 3)); tx(c, `AB = ${fmt(r - l)}`, (X(l) + X(r)) / 2, 36, { align: 'center', color: C.violet, size: 15, in: W }); }
+      [[a, 'A', C.red], [b, 'B', C.blue]].forEach(([v, n, col]) => { disc(c, X(v), Yc, 8, col, '#fff', 2.5); const close = Math.abs(X(a) - X(b)) < 60, y = close && n === 'B' ? 108 : 84; line(c, [[X(v), y + 6], [X(v), Yc - 12]], col, 1.5, [3, 3]); tx(c, show ? `${n}(${fmt(v)})` : n, X(v), y, { align: 'center', size: 18, color: col, box: true, in: W }); });
+      /* коник */ const fx = X(P), fy = 226; line(c, [[fx, Yc + 8], [fx, fy - 20]], C.green, 1.5, [3, 3]); tx(c, `M(${fmt(P)})`, fx, 274, { align: 'center', size: 17, color: C.green, box: true, in: W });
+      api.state = { a, b, p: P, d: Math.abs(a - b) }; live.set(`M = ${k} под. · ${fmt(step)} = ${cv(fmt(P), C.green)}`); read.set([['Ціна поділки', fmt(step)], ['Підписано через', unit + ' поділок'], ['Точка M', fmt(P)], ['Відстань AB', show ? fmt(Math.abs(a - b)) : '?']]); });
+    A.point({ at: () => [X(P), 226], color: C.green, r: 15, shape: 'h', step: () => PX(), move: p => { P = clamp(Math.round((p.x - 30) / PX()), 0, N) * step; } });
+    H.select(panel, { label: 'Ціна поділки', options: [['1', '1'], ['2', '2'], ['5', '5'], ['10', '10'], ['100', '100']], value: '1' }, v => { step = +v; gen(); }); H.select(panel, { label: 'Підписано через', options: [['5', '5 поділок'], ['10', '10 поділок'], ['2', '2 поділки']], value: '5' }, v => { unit = +v; B.paint(); }); H.buttons(panel, [['🎲 Нові точки', gen, 'brand']]); H.check(panel, { label: 'Показати координати A і B', value: false }, v => { show = v; B.paint(); });
+    const live = H.live(panel), read = H.readout(panel, 'Промінь'); H.note(panel, 'Щоб знайти координату точки, порахуй, скільки поділок від початку відліку O, і помнож на ціну поділки.'); B.hint('Веди зелену точку M уздовж променя: дужки показують стрибки. Дострибай до точок A і B!'); void hop; gen(); return B.end();
   });
 
   /* =============== Терези: рівняння =============== */
   reg('balance', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 600, 360);
-    let x, k, a, L, R, Lk, tilt = 0;
-    const gen = () => { x = H.rnd(2, 9); k = H.pick([1, 1, 2, 3]); a = H.rnd(1, 6); Lk = k; L = a; R = k * x + a; tilt = 0; draw(); };
-    const eqTxt = () => `${Lk > 1 ? Lk : ''}x${L ? ' + ' + L : ''} = ${R}`;
-    const draw = () => {
-      const { ctx } = st; st.clear(C.sky);
-      const lw = Lk * x + L, rw = R, t = Math.max(-0.2, Math.min(0.2, (rw - lw) * 0.05)); tilt += (t - tilt) * 0.3;
-      const cx = 300, cy = 110; ctx.fillStyle = '#7A6A58'; ctx.fillRect(cx - 6, cy, 12, 200); ctx.beginPath(); ctx.moveTo(cx - 60, 320); ctx.lineTo(cx + 60, 320); ctx.lineTo(cx, 300); ctx.fill();
-      const dx = Math.cos(tilt) * 200, dy = Math.sin(tilt) * 200;
-      ctx.strokeStyle = '#5B4A3A'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx - dx, cy - dy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
-      const pan = (px, py, boxes, units) => { ctx.strokeStyle = '#8D7B67'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 70, py + 80); ctx.moveTo(px, py); ctx.lineTo(px + 70, py + 80); ctx.stroke();
-        ctx.fillStyle = '#B9A58E'; ctx.fillRect(px - 85, py + 80, 170, 8);
-        let ix = 0; for (let i = 0; i < boxes; i++) { ctx.fillStyle = C.brand; rrect(ctx, px - 80 + ix, py + 46, 32, 32, 6); ctx.fill(); text(ctx, 'x', px - 64 + ix, py + 69, { align: 'center', color: '#fff', bold: true, size: 18 }); ix += 36; }
-        for (let i = 0; i < units; i++) { const col = Math.floor(i / 3), row = i % 3; const ux = px - 80 + ix + col * 20, uy = py + 62 - row * 18; if (ux > px + 70) continue; ctx.fillStyle = C.orange; rrect(ctx, ux, uy, 18, 16, 3); ctx.fill(); }
-        if (units > 0) text(ctx, String(units), px + 60, py + 108, { align: 'center', bold: true, color: C.orange }); };
-      pan(cx - dx, cy - dy, Lk, L); pan(cx + dx, cy + dy, 0, R);
-      text(ctx, eqTxt(), cx, 40, { align: 'center', bold: true, size: 26, color: C.ink });
-      const solved = Lk === 1 && L === 0;
-      api.state = { x, a, k, b: k * x + a };
-      read.set([['Рівняння', eqTxt()], ['Стан', solved ? '✅ x = ' + R : 'розв’язуємо…']]);
-    };
-    H.buttons(panel, [['➖ Прибрати по 1 з обох шальок', () => { if (L > 0) { L--; R--; } draw(); }, 'brand'], ['➖ Прибрати лише зліва', () => { if (L > 0) L--; draw(); }], ['➗ Поділити обидві на ' + 'коеф.', () => { if (L === 0 && Lk > 1) { R /= Lk; Lk = 1; } draw(); }], ['🎲 Нове рівняння', gen]]);
-    const read = H.readout(panel, 'Терези');
-    H.note(panel, 'Терези в рівновазі, поки з обома шальками роблять <b>однакові дії</b>. Так само розв’язують рівняння: щоб знайти невідомий доданок, від суми віднімають відомий доданок.');
-    const stop = H.loop(() => draw());
-    gen();
-    return { destroy: () => { stop(); st.destroy(); } };
+    const B = H.board(stage), A = B.view(460, 400, { bg: '#F2F5FF' }); let x, k, a, L, R, Lk, tilt = 0, fl = null, w = 0; const cx = 230, cy = 92, AR = 128;
+    const gen = () => { x = H.rnd(2, 9); k = H.pick([1, 1, 2, 3]); a = H.rnd(1, 6); Lk = k; L = a; R = k * x + a; tilt = 0; B.paint(); }, dif = () => R - Lk * x - L, left = () => `${Lk > 1 ? Lk : Lk ? '' : '0 · '}x${L ? ' + ' + L : ''}`, eqt = () => `${left()} ${dif() === 0 ? '=' : dif() > 0 ? '<' : '>'} ${R}`;
+    const pan = s => [cx + s * Math.cos(tilt) * AR, cy + s * Math.sin(tilt) * AR + 116], items = () => { const o = [], [lx, ly] = pan(-1), [rx, ry] = pan(1); for (let i = 0; i < Lk; i++) o.push({ s: -1, t: 'x', x: lx - 74 + i * 36, y: ly - 36, w: 34, h: 34 }); for (let i = 0; i < L; i++) o.push({ s: -1, t: 'u', x: lx - 74 + Lk * 36 + 4 + Math.floor(i / 5) * 22, y: ly - 20 - i % 5 * 18, w: 20, h: 17 }); for (let i = 0; i < R; i++) o.push({ s: 1, t: 'u', x: rx - 76 + Math.floor(i / 5) * 22, y: ry - 20 - i % 5 * 18, w: 20, h: 17 }); return o; };
+    const box = (c, o) => { if (o.t === 'x') { block(c, o.x, o.y, 34, 34, C.brand, 7); tx(c, 'x', o.x + 17, o.y + 25, { align: 'center', color: '#fff', size: 21 }); } else { block(c, o.x, o.y, 20, 17, C.orange, 4); tx(c, '1', o.x + 10, o.y + 13, { align: 'center', color: '#fff', size: 12 }); } };
+    B.draw(() => { const c = A.ctx, ok = dif() === 0; tx(c, eqt(), cx, 40, { align: 'center', size: 30, color: ok ? C.ink : C.red }); poly(c, [[cx - 7, cy], [cx + 7, cy], [cx + 11, 316], [cx - 11, 316]], '#8A7560'); block(c, cx - 66, 312, 132, 18, '#A98C6E', 8); const ca = Math.cos(tilt), sa = Math.sin(tilt); line(c, [[cx - ca * AR, cy - sa * AR], [cx + ca * AR, cy + sa * AR]], '#6B5743', 11); line(c, [[cx - ca * AR, cy - sa * AR - 2], [cx + ca * AR, cy + sa * AR - 2]], '#C9AE8C', 4); disc(c, cx, cy, 11, '#E9B520', '#8A6A00', 2);
+      vec(c, cx, cy + 10, cx + Math.sin(tilt * 2) * 50, cy + 60, ok ? C.green : C.red, 3); [-1, 1].forEach(s => { const [px, py] = pan(s), tx0 = cx + s * ca * AR, ty = cy + s * sa * AR; [-1, 1].forEach(q => line(c, [[tx0, ty], [px + q * 84, py]], '#8A7560', 1.6)); block(c, px - 88, py, 176, 10, '#C9AE8C', 5); });
+      items().forEach(o => box(c, o)); const [lx, ly] = pan(-1), [rx, ry] = pan(1); tx(c, left(), lx, ly + 32, { align: 'center', size: 16, color: C.brand }); tx(c, R, rx, ry + 32, { align: 'center', size: 16, color: '#A85B00' }); rrect(c, 14, 346, 432, 44, 12); c.fillStyle = '#E3E0F8'; c.fill(); for (let i = 0; i < 3; i++) box(c, { t: 'u', x: 26 + i * 24, y: 359 }); tx(c, 'запас гирьок', 106, 373, { size: 14, color: C.mute }); if (fl) { box(c, fl); }
+      const done = Lk === 1 && L === 0 && ok; if (done) tx(c, `x = ${R} ✓`, 330, 374, { align: 'center', size: 20, color: C.green }); api.state = { x, a, k, b: k * x + a }; live.set(done ? cv('x = ' + R, C.green) : eqt()); read.set([['Рівняння', eqt()], ['Стан', done ? '✅ x = ' + R : ok ? 'рівновага' : '⚠️ рівновагу порушено']]); });
+    A.pick(p => { const src = items().reverse().find(o => p.x > o.x - 3 && p.x < o.x + o.w + 3 && p.y > o.y - 3 && p.y < o.y + o.h + 3), st = !src && p.y > 352 && p.x < 104 && p.x > 18; if (!src && !st || src && src.t === 'x' && Lk <= 1) return null; const t = src ? src.t : 'u'; let from = src ? src.s : 0; return { start: () => { if (from === -1) t === 'x' ? Lk-- : L--; if (from === 1) R--; fl = { t, x: 0, y: 0 }; }, move: q => { fl.x = q.x - 10; fl.y = q.y - 9; }, end: () => { const inP = s => { const [px, py] = pan(s); return Math.abs(fl.x + 10 - px) < 95 && fl.y > py - 130 && fl.y < py + 30; }; if (inP(-1)) { if (t === 'x') Lk++; else if (L < 15) L++; } else if (inP(1) && t === 'u') { if (R < 40) R++; } fl = null; } }; });
+    H.buttons(panel, [['➖ Прибрати по 1 з обох шальок', () => { if (L > 0 && R > 0) { L--; R--; } }, 'brand'], ['➖ Прибрати лише зліва', () => { if (L > 0) L--; }], ['➗ Поділити обидві на число x', () => { if (L === 0 && Lk > 1 && R % Lk === 0 && dif() === 0) { R /= Lk; Lk = 1; } }], ['🎲 Нове рівняння', gen]]);
+    const live = H.live(panel), read = H.readout(panel, 'Терези'); H.note(panel, 'Терези в рівновазі, поки з обома шальками роблять <b>однакові дії</b>. Так само розв’язують рівняння.'); B.hint('Бери гирьки прямо з шальок і скидай їх донизу. Зніми порівну з обох боків, щоб лишився сам x.');
+    B.loop(dt => { w += dt; const g = clamp(dif() * 0.045, -0.24, 0.24); if (Math.abs(g - tilt) > 0.0008) { tilt += (g - tilt) * Math.min(1, dt * 7); B.paint(); } }); gen(); return B.end();
   });
 
   /* =============== Площа прямокутника і об’єм паралелепіпеда =============== */
   reg('area', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 600, 380);
-    let a = 5, b = 3, c = 2, mode = cfg && cfg.mode || 'rect';
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff');
-      if (mode === 'rect') { const s = Math.min(48, 520 / a, 300 / b), x0 = (600 - a * s) / 2, y0 = (360 - b * s) / 2 + 10;
-        for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { ctx.fillStyle = (i + j) % 2 ? '#C7D2FE' : '#E0E7FF'; ctx.fillRect(x0 + i * s, y0 + j * s, s, s); }
-        ctx.strokeStyle = C.brand; ctx.lineWidth = 3; ctx.strokeRect(x0, y0, a * s, b * s);
-        text(ctx, a + ' см', x0 + a * s / 2, y0 - 10, { align: 'center', bold: true }); text(ctx, b + ' см', x0 - 10, y0 + b * s / 2 + 4, { align: 'right', bold: true });
-        text(ctx, '1 клітинка = 1 см²', 300, 370, { align: 'center', size: 11, color: C.mute });
-      } else { const s = Math.min(34, 330 / (a + c * 0.6), 260 / (c + b * 0.5)), ox = 300 - (a * s + b * s * 0.6) / 2, oy = 330;
-        const P = (i, j, k) => [ox + i * s + j * s * 0.6, oy - k * s - j * s * 0.45];
-        const face = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke(); };
-        ctx.strokeStyle = '#3730A3'; ctx.lineWidth = 1;
-        for (let k = 0; k < c; k++) for (let j = b - 1; j >= 0; j--) for (let i = 0; i < a; i++) {
-          face([P(i, j, k + 1), P(i + 1, j, k + 1), P(i + 1, j + 1, k + 1), P(i, j + 1, k + 1)], '#C7D2FE');
-          face([P(i, j, k), P(i + 1, j, k), P(i + 1, j, k + 1), P(i, j, k + 1)], '#818CF8');
-          face([P(i + 1, j, k), P(i + 1, j + 1, k), P(i + 1, j + 1, k + 1), P(i + 1, j, k + 1)], '#6366F1'); }
-        const [x1, y1] = P(a / 2, 0, 0); text(ctx, 'a = ' + a, x1, y1 + 20, { align: 'center', bold: true });
-        const [x2, y2] = P(a, b / 2, 0); text(ctx, 'b = ' + b, x2 + 12, y2 + 10, { bold: true });
-        const [x3, y3] = P(0, 0, c / 2); text(ctx, 'c = ' + c, x3 - 8, y3, { align: 'right', bold: true });
-        text(ctx, '1 кубик = 1 см³', 300, 372, { align: 'center', size: 11, color: C.mute }); }
-      api.state = { S: a * b, P: 2 * (a + b), V: a * b * c, Sp: 2 * (a * b + b * c + a * c) };
-      read.set(mode === 'rect' ? [['Площа S = a · b', a * b + ' см²'], ['Периметр P = 2(a + b)', 2 * (a + b) + ' см']] : [['Об’єм V = a · b · c', a * b * c + ' см³'], ['Площа поверхні', 2 * (a * b + b * c + a * c) + ' см²'], ['Сума довжин ребер', 4 * (a + b + c) + ' см']]);
-    };
-    H.seg(panel, { label: 'Фігура', options: [['rect', '▭ прямокутник'], ['box', '🧊 паралелепіпед']], value: mode }, v => { mode = v; cs.el.style.display = v === 'box' ? '' : 'none'; draw(); });
-    H.slider(panel, { label: 'Довжина a', min: 1, max: 10, value: a, unit: 'см' }, v => { a = v; draw(); });
-    H.slider(panel, { label: 'Ширина b', min: 1, max: 8, value: b, unit: 'см' }, v => { b = v; draw(); });
-    const cs = H.slider(panel, { label: 'Висота c', min: 1, max: 6, value: c, unit: 'см' }, v => { c = v; draw(); }); cs.el.style.display = mode === 'box' ? '' : 'none';
-    const read = H.readout(panel, 'Обчислення');
-    H.note(panel, 'Площа показує, скільки одиничних квадратів уміщує фігура, а об’єм — скільки одиничних кубів уміщує тіло.');
-    draw();
-    return { destroy: () => st.destroy() };
+    const B = H.board(stage), A = B.view(460, 400); let a = 5, b = 3, c = 2, mode = cfg && cfg.mode || 'rect', yaw = 0.62; const S = 38, X0 = 46, Y0 = 356, pit = 0.45;
+    const sz = () => Math.min(40, 330 / Math.hypot(a, b), 290 / (c + (a + b) * 0.42)), pr = (x, y, z) => { const s = sz(), u = x - a / 2, v = y - b / 2, cy = Math.cos(yaw), sy = Math.sin(yaw), px = u * cy - v * sy, py = u * sy + v * cy; return [230 + px * s, 215 + py * Math.sin(pit) * s - (z - c / 2) * Math.cos(pit) * s]; };
+    B.draw(() => { const g = A.ctx;
+      if (mode === 'rect') { for (let i = 0; i <= 10; i++) line(g, [[X0 + i * S, Y0], [X0 + i * S, Y0 - 8 * S]], C.grid, 1); for (let j = 0; j <= 8; j++) line(g, [[X0, Y0 - j * S], [X0 + 10 * S, Y0 - j * S]], C.grid, 1); for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { block(g, X0 + i * S + 1.5, Y0 - (j + 1) * S + 1.5, S - 3, S - 3, (i + j) % 2 ? '#8B7CFF' : '#A79BFF', 5); } line(g, [[X0, Y0], [X0 + a * S, Y0], [X0 + a * S, Y0 - b * S], [X0, Y0 - b * S], [X0, Y0]], C.brand, 4); tx(g, `a = ${a} см`, X0 + a * S / 2, Y0 + 26, { align: 'center', size: 16, color: C.blue }); g.save(); g.translate(X0 - 16, Y0 - b * S / 2); g.rotate(-Math.PI / 2); tx(g, b > 1 ? `b = ${b} см` : b, 0, 0, { align: 'center', size: 16, color: C.red }); g.restore(); tx(g, `S = ${a * b} см²`, 440, 34, { align: 'right', size: 22, color: C.brand, box: true }); }
+      else { const face = (o, u, v, nu, nv, col) => { const P = (i, j) => pr(o[0] + u[0] * i + v[0] * j, o[1] + u[1] * i + v[1] * j, o[2] + u[2] * i + v[2] * j); poly(g, [P(0, 0), P(nu, 0), P(nu, nv), P(0, nv)], col, '#3730A3', 2.5); for (let i = 1; i < nu; i++) line(g, [P(i, 0), P(i, nv)], 'rgba(255,255,255,.75)', 1.6); for (let j = 1; j < nv; j++) line(g, [P(0, j), P(nu, j)], 'rgba(255,255,255,.75)', 1.6); };
+        const fy = Math.cos(yaw) > 0, fx = Math.sin(yaw) > 0; face([0, fy ? b : 0, 0], [1, 0, 0], [0, 0, 1], a, c, '#7667F5'); face([fx ? a : 0, 0, 0], [0, 1, 0], [0, 0, 1], b, c, '#5B4BD8'); face([0, 0, c], [1, 0, 0], [0, 1, 0], a, b, '#B0A6FF');
+        const p = pr(a / 2, fy ? b : 0, 0), q = pr(fx ? a : 0, b / 2, 0), h = hz(); tx(g, `a = ${a}`, p[0], p[1] + 26, { align: 'center', size: 17, color: C.blue, box: true, in: 460 }); tx(g, `b = ${b}`, q[0] + (fx === fy ? 30 : -30), q[1] + 26, { align: 'center', size: 17, color: C.red, box: true, in: 460 }); tx(g, `c = ${c}`, h[0] + 14, h[1] - 14, { size: 17, color: C.green, box: true, in: 460 }); tx(g, `V = ${a * b * c} см³`, 450, 30, { align: 'right', size: 22, color: C.brand }); tx(g, '↻ крути фігуру за будь-яке місце', 230, 390, { align: 'center', size: 13, color: C.mute }); }
+      api.state = { S: a * b, P: 2 * (a + b), V: a * b * c, Sp: 2 * (a * b + b * c + a * c) }; const A1 = cv(a, C.blue), B1 = cv(b, C.red), C1 = cv(c, C.green); live.set(mode === 'rect' ? `S = a · b = ${A1} · ${B1} = ${cv(a * b + ' см²', C.brand)}<br>P = 2 · (${A1} + ${B1}) = ${2 * (a + b)} см` : `V = a · b · c = ${A1} · ${B1} · ${C1} = ${cv(a * b * c + ' см³', C.brand)}`);
+      read.set(mode === 'rect' ? [['Площа S = a · b', a * b + ' см²'], ['Периметр P = 2(a + b)', 2 * (a + b) + ' см']] : [['Об’єм V = a · b · c', a * b * c + ' см³'], ['Площа поверхні', 2 * (a * b + b * c + a * c) + ' см²'], ['Сума довжин ребер', 4 * (a + b + c) + ' см']]); });
+    const hz = () => pr(Math.sin(yaw) > 0 ? a : 0, Math.cos(yaw) > 0 ? b : 0, c); let y0 = 0;
+    A.point({ at: () => [X0 + a * S, Y0 - b * S], on: () => mode === 'rect', color: C.brand, r: 12, step: S, move: p => { a = clamp(Math.round((p.x - X0) / S), 1, 10); b = clamp(Math.round((Y0 - p.y) / S), 1, 8); as.set(a); bs.set(b); } }); A.point({ at: hz, on: () => mode === 'box', color: C.green, r: 11, shape: 'v', step: 30, start: p => { y0 = p.y; }, move: p => { const n = Math.round((y0 - p.y) / 26); if (n) { const o = c; c = clamp(c + Math.sign(n), 1, 6); if (o !== c) y0 = p.y; cs.set(c); } } });
+    A.pick(p => mode === 'box' ? { last: p.x, move(q) { yaw += (q.x - this.last) * -0.012; this.last = q.x; } } : null);
+    H.seg(panel, { label: 'Фігура', options: [['rect', '▭ прямокутник'], ['box', '🧊 паралелепіпед']], value: mode }, v => { mode = v; cs.el.style.display = v === 'box' ? '' : 'none'; hint(); B.paint(); }); const as = H.slider(panel, { label: 'Довжина a', min: 1, max: 10, value: a, unit: 'см' }, v => { a = v; B.paint(); }), bs = H.slider(panel, { label: 'Ширина b', min: 1, max: 8, value: b, unit: 'см' }, v => { b = v; B.paint(); }), cs = H.slider(panel, { label: 'Висота c', min: 1, max: 6, value: c, unit: 'см' }, v => { c = v; B.paint(); }); cs.el.style.display = mode === 'box' ? '' : 'none';
+    const hint = () => B.hint(mode === 'rect' ? 'Тягни кут прямокутника: клітинки, площа й периметр рахуються одразу. 1 клітинка = 1 см².' : 'Крути паралелепіпед, а зелену точку тягни вгору чи вниз, щоб змінити висоту. 1 кубик = 1 см³.'); hint(); const live = H.live(panel), read = H.readout(panel, 'Обчислення'); H.note(panel, 'Площа показує, скільки одиничних квадратів уміщує фігура, а об’єм — скільки одиничних кубів уміщує тіло.'); return B.end();
   });
 
   /* =============== Звичайні дроби: конструктор =============== */
   reg('fraction', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 600, 360);
-    let n = 4, m = 3, shape = 'circle', cmp = false, n2 = 3, m2 = 2;
-    const geo = (d, mm) => { const whole = Math.max(1, Math.ceil(mm / d)); return whole; };
-    const pies = (ctx, d, mm, y, col, sz) => { const w = geo(d, mm), r = sz, gap = 14; const tot = w * (shape === 'circle' ? 2 * r : 2.4 * r) + (w - 1) * gap; let x0 = 300 - tot / 2; const hits = [];
-      for (let k = 0; k < w; k++) { if (shape === 'circle') { const cx = x0 + r; for (let i = 0; i < d; i++) { const a0 = -Math.PI / 2 + i / d * Math.PI * 2, a1 = a0 + Math.PI * 2 / d; const on = k * d + i < mm;
-          ctx.fillStyle = on ? col : '#F1F1F6'; ctx.beginPath(); ctx.moveTo(cx, y); ctx.arc(cx, y, r, a0, a1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); hits.push({ cx, cy: y, r, a0, a1, idx: k * d + i }); }
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, y, r, 0, 7); ctx.stroke(); x0 += 2 * r + gap; }
-        else { const W = 2.4 * r, h = 40; for (let i = 0; i < d; i++) { const on = k * d + i < mm; ctx.fillStyle = on ? col : '#F1F1F6'; ctx.fillRect(x0 + i * W / d, y - h / 2, W / d, h); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x0 + i * W / d, y - h / 2, W / d, h); hits.push({ x: x0 + i * W / d, y: y - h / 2, w: W / d, h, idx: k * d + i }); }
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(x0, y - h / 2, W, h); x0 += W + gap; } }
-      return hits; };
-    let hits = [];
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff'); const sz = Math.min(70, 230 / Math.max(geo(n, m), cmp ? geo(n2, m2) : 1));
-      hits = pies(ctx, n, m, cmp ? 100 : 170, C.brand, cmp ? Math.min(sz, 60) : sz);
-      fdraw(ctx, m, n, 40, cmp ? 92 : 162, { color: C.brand, size: 22 });
-      if (cmp) { pies(ctx, n2, m2, 260, C.orange, Math.min(sz, 60)); fdraw(ctx, m2, n2, 40, 252, { color: C.orange, size: 22 });
-        const v1 = m / n, v2 = m2 / n2; text(ctx, Math.abs(v1 - v2) < 1e-9 ? '=' : v1 > v2 ? '>' : '<', 40, 190, { align: 'center', bold: true, size: 30 }); }
-      const kind = m < n ? 'правильний' : 'неправильний';
-      api.state = { m, n, v: m / n, kind };
-      read.set([['Дріб', `${m}/${n}`], ['Вид', kind], ['Мішане число', m >= n ? ftxt(m, n) : '—'], ['Нескоротний вигляд', ftxt(m, n)]]);
-    };
-    st.cv.addEventListener('click', e => { const p = st.pos(e); for (const h of hits) { let hit = false; if (h.r) { const dx = p.x - h.cx, dy = p.y - h.cy; let an = Math.atan2(dy, dx); if (an < -Math.PI / 2) an += Math.PI * 2; hit = Math.hypot(dx, dy) < h.r && an >= h.a0 && an < h.a1; } else hit = p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h;
-      if (hit) { m = m === h.idx + 1 ? h.idx : h.idx + 1; ms.set(m); draw(); return; } } });
-    H.seg(panel, { label: 'Модель', options: [['circle', '◔ круг'], ['bar', '▭ смужка']], value: 'circle' }, v => { shape = v; draw(); });
-    H.slider(panel, { label: 'Знаменник (на скільки частин)', min: 1, max: 12, value: n }, v => { n = v; draw(); });
-    const ms = H.slider(panel, { label: 'Чисельник (скільки взяли)', min: 0, max: 24, value: m }, v => { m = v; draw(); });
-    const c2 = H.check(panel, { label: 'Порівняти з іншим дробом', value: false }, v => { cmp = v; box2.style.display = v ? '' : 'none'; draw(); }); void c2;
-    const box2 = H.el('div'); panel.appendChild(box2); box2.style.display = 'none'; box2.style.display = 'none';
-    H.slider(box2, { label: 'Другий дріб: знаменник', min: 1, max: 12, value: n2 }, v => { n2 = v; draw(); });
-    H.slider(box2, { label: 'Другий дріб: чисельник', min: 0, max: 24, value: m2 }, v => { m2 = v; draw(); });
-    const read = H.readout(panel, 'Дріб');
-    H.note(panel, 'Знаменник показує, на скільки рівних частин поділили ціле, а чисельник — скільки таких частин узяли. Натискай на частини, щоб зафарбувати їх.');
-    draw();
-    return { destroy: () => st.destroy() };
+    let n = 4, m = 3, shape = 'circle', cmp = false, n2 = 3, m2 = 2, hits = [], geo = {}; const TOP = 210, B = H.board(stage), A = B.view(620, () => cmp ? 430 : 330, { fluid: true });
+    const row = (c, d, mm, y, R0, col, main) => { const w = Math.max(1, Math.ceil(mm / d)), gap = 14, av = A.W - 110, r = shape === 'circle' ? Math.min(R0, (av - gap * (w - 1)) / w / 2) : (av - gap * (w - 1)) / w / 2, tot = w * 2 * r + (w - 1) * gap; let x = 80 + (av - tot) / 2; for (let k = 0; k < w; k++) { for (let i = 0; i < d; i++) { const on = k * d + i < mm, id = k * d + i; if (shape === 'circle') { const a0 = -Math.PI / 2 + i / d * TAU, a1 = a0 + TAU / d, mid = (a0 + a1) / 2, o = on && d > 1 ? 3 : 0, q = x + r + Math.cos(mid) * o, z = y + Math.sin(mid) * o; c.beginPath(); c.moveTo(q, z); c.arc(q, z, r, a0, a1); c.closePath(); c.fillStyle = on ? col : '#EFEDFB'; c.fill(); c.strokeStyle = on ? '#fff' : '#C9C3EC'; c.lineWidth = 2; c.stroke(); if (main) hits.push({ cx: x + r, cy: y, r, a0, a1, id }); } else { const pw = 2 * r / d; block(c, x + i * pw + 1, y - 28, pw - 2, 56, on ? col : '#EFEDFB', 4); if (main) hits.push({ x: x + i * pw, y: y - 28, w: pw, h: 56, id }); } } if (main && k === w - 1) geo = { cx: x + r, x, r, k }; x += 2 * r + gap; } };
+    B.draw(() => { const c = A.ctx; hits = []; row(c, n, m, 92, 74, '#6D5EF6', true); fdraw(c, m, n, 36, 92, C.brand, 26); if (cmp) { row(c, n2, m2, TOP + 16, 50, C.orange); fdraw(c, m2, n2, 36, TOP + 16, '#A85B00', 26); const d = m / n - m2 / n2; tx(c, Math.abs(d) < 1e-9 ? '=' : d > 0 ? '>' : '<', 36, 168, { align: 'center', size: 30 }); }
+      const y = A.H - 60, mx = Math.max(2, Math.ceil(m / n), cmp ? Math.ceil(m2 / n2) : 0), X = v => 24 + v / mx * (A.W - 60); vec(c, 24, y, A.W - 12, y, C.ink, 2.5); for (let i = 0; i <= mx * n; i++) line(c, [[X(i / n), y - (i % n ? 6 : 12)], [X(i / n), y + (i % n ? 6 : 12)]], i % n ? C.mute : C.ink, i % n ? 1.2 : 2.4); for (let i = 0; i <= mx; i++) tx(c, i, X(i), y + 32, { align: 'center', size: 15 }); line(c, [[X(0), y], [X(m / n), y]], C.brand, 6); if (cmp) { disc(c, X(m2 / n2), y, 8, C.orange, '#fff', 2); } geo.X = X; geo.y = y; geo.iX = p => (p - 24) / (A.W - 60) * mx;
+      const kind = m < n ? 'правильний' : 'неправильний'; api.state = { m, n, v: m / n, kind }; live.set(`${fr(m, n)} = ${m >= n || gcd(m, n) > 1 ? fh(m, n) + ' ' : ''}${m % n && gcd(m, n) === 1 && m < n ? fmt(m / n, 3) : ''}`); read.set([['Дріб', `${m}/${n}`], ['Вид', kind], ['Мішане число', m >= n ? ftxt(m, n) : '—'], ['Нескоротний вигляд', ftxt(m, n)]]); });
+    A.point({ at: () => [geo.X(m / n), geo.y], color: C.brand, r: 11, shape: 'h', step: () => geo.X(1 / n) - geo.X(0), move: p => { m = clamp(Math.round(geo.iX(p.x) * n), 0, 24); ms.set(m); } });
+    A.tap(p => { const h = hits.find(h => { if (h.r) { let a = Math.atan2(p.y - h.cy, p.x - h.cx); if (a < -Math.PI / 2) a += TAU; return Math.hypot(p.x - h.cx, p.y - h.cy) < h.r && a >= h.a0 && a < h.a1; } return p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h; }); if (h) { m = m === h.id + 1 ? h.id : h.id + 1; ms.set(m); } });
+    H.seg(panel, { label: 'Модель', options: [['circle', '🍕 круг'], ['bar', '🍫 смужка']], value: shape }, v => { shape = v; B.paint(); }); H.slider(panel, { label: 'Знаменник (на скільки частин)', min: 1, max: 12, value: n }, v => { n = v; B.paint(); }); const ms = H.slider(panel, { label: 'Чисельник (скільки взяли)', min: 0, max: 24, value: m }, v => { m = v; B.paint(); });
+    H.check(panel, { label: 'Порівняти з іншим дробом', value: false }, v => { cmp = v; box.style.display = v ? '' : 'none'; A.fit(); }); const box = H.el('div'); box.style.cssText = 'display:none'; panel.appendChild(box); H.slider(box, { label: 'Другий дріб: знаменник', min: 1, max: 12, value: n2 }, v => { n2 = v; B.paint(); }); H.slider(box, { label: 'Другий дріб: чисельник', min: 0, max: 24, value: m2 }, v => { m2 = v; B.paint(); });
+    const live = H.live(panel), read = H.readout(panel, 'Дріб'); H.note(panel, 'Знаменник показує, на скільки рівних частин поділили ціле, а чисельник — скільки таких частин узяли.'); B.hint('Торкайся шматків піци або веди точку числовим променем: дріб росте навіть за одиницю.'); return B.end();
   });
 
-  /* =============== Десяткові дроби і відсотки: сітка 10×10 =============== */
+  /* =============== Десяткові дроби і відсотки =============== */
   reg('decimal', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 560, 380);
-    let cells = new Array(100).fill(false), paint = null;
-    const S = 32, X0 = 120, Y0 = 20;
-    const cnt = () => cells.filter(Boolean).length;
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff');
-      for (let i = 0; i < 100; i++) { const x = X0 + (i % 10) * S, y = Y0 + Math.floor(i / 10) * S; ctx.fillStyle = cells[i] ? C.brand : '#F1F1F6'; ctx.fillRect(x + 1, y + 1, S - 2, S - 2); }
-      ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(X0, Y0, S * 10, S * 10);
-      const c = cnt(), v = c / 100, [fn, fd] = frac(c, 100);
-      text(ctx, fmt(v, 2).replace(/^(\d+)$/, '$1') + (c % 10 === 0 && c % 100 ? '' : ''), 60, 120, { align: 'center', bold: true, size: 28, color: C.brand });
-      text(ctx, c + '%', 60, 180, { align: 'center', bold: true, size: 24, color: C.orange }); if (c) fdraw(ctx, fn, fd, 60, 236, { size: 20, color: C.green });
-      api.state = { c, v, p: c };
-      read.set([['Зафарбовано', c + ' клітинок зі 100'], ['Десятковий дріб', fmt(v, 2)], ['Звичайний дріб', c ? `${c}/100 = ${ftxt(c, 100)}` : '0'], ['Відсотки', c + '%']]);
-    };
-    const idx = p => { const i = Math.floor((p.x - X0) / S), j = Math.floor((p.y - Y0) / S); return i >= 0 && i < 10 && j >= 0 && j < 10 ? j * 10 + i : -1; };
-    const down = e => { const k = idx(st.pos(e)); if (k < 0) return; e.preventDefault(); paint = !cells[k]; cells[k] = paint; draw(); };
-    const move = e => { if (paint == null) return; const k = idx(st.pos(e)); if (k >= 0 && cells[k] !== paint) { cells[k] = paint; draw(); } };
-    const up = () => { paint = null; };
-    st.cv.addEventListener('mousedown', down); st.cv.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-    st.cv.addEventListener('touchstart', down, { passive: false }); st.cv.addEventListener('touchmove', e => { e.preventDefault(); move(e); }, { passive: false }); window.addEventListener('touchend', up);
-    const sl = H.slider(panel, { label: 'Зафарбувати сотих', min: 0, max: 100, value: 0 }, v => { cells = cells.map((_, i) => i < v); draw(); });
-    H.buttons(panel, [['🎲 Випадкове число', () => { const v = H.rnd(1, 99); cells = cells.map((_, i) => i < v); sl.set(v); draw(); }, 'brand'], ['🧹 Очистити', () => { cells.fill(false); sl.set(0); draw(); }]]);
-    const read = H.readout(panel, 'Число');
-    H.note(panel, 'Увесь квадрат — це 1. Один рядок — 0,1 (десята), одна клітинка — 0,01 (сота). <b>1% = 0,01 = 1/100</b>. Фарбуй клітинки мишкою.');
-    draw();
-    return { destroy: () => { window.removeEventListener('mouseup', up); window.removeEventListener('touchend', up); st.destroy(); } };
+    const B = H.board(stage), A = B.view(440, 430); let q = new Array(100).fill(false); const S = 31, X0 = 116, Y0 = 14, cnt = () => q.filter(Boolean).length, set = v => { q = q.map((_, i) => i < v); sl.set(v); };
+    B.draw(() => { const c = A.ctx, k = cnt(); for (let i = 0; i < 100; i++) { const x = X0 + i % 10 * S, y = Y0 + Math.floor(i / 10) * S; if (q[i]) block(c, x + 1, y + 1, S - 2, S - 2, '#6D5EF6', 5); else { rrect(c, x + 1.5, y + 1.5, S - 3, S - 3, 5); c.fillStyle = '#EFEDFB'; c.fill(); } } line(c, [[X0, Y0], [X0 + 10 * S, Y0], [X0 + 10 * S, Y0 + 10 * S], [X0, Y0 + 10 * S], [X0, Y0]], C.ink, 2.5);
+      tx(c, fmt(k / 100), 56, 74, { align: 'center', size: 32, color: C.brand, max: 100 }); tx(c, k + '%', 56, 142, { align: 'center', size: 28, color: '#A85B00' }); if (k) { const [a, b] = frac(k, 100); fdraw(c, a, b, 56, 214, C.green, 26); }
+      const y = 366, X = v => 24 + v * 392; vec(c, 24, y, 434, y, C.ink, 2.5); for (let i = 0; i <= 10; i++) { line(c, [[X(i / 10), y - (i % 5 ? 7 : 12)], [X(i / 10), y + (i % 5 ? 7 : 12)]], C.ink, 2); tx(c, fmt(i / 10, 1), X(i / 10), y + 30, { align: 'center', size: 13 }); } line(c, [[24, y], [X(k / 100), y]], C.brand, 7);
+      api.state = { c: k, v: k / 100, p: k }; live.set(`${cv(fmt(k / 100), C.brand)} = ${k ? cv(fr(k, 100), C.green) : 0} = ${cv(k + '%', '#A85B00')}`); read.set([['Зафарбовано', k + ' клітинок зі 100'], ['Десятковий дріб', fmt(k / 100)], ['Звичайний дріб', k ? `${k}/100 = ${ftxt(k, 100)}` : '0'], ['Відсотки', k + '%']]); });
+    const id = p => { const i = Math.floor((p.x - X0) / S), j = Math.floor((p.y - Y0) / S); return i >= 0 && i < 10 && j >= 0 && j < 10 ? j * 10 + i : -1; };
+    A.point({ at: () => [24 + cnt() / 100 * 392, 366], color: C.brand, r: 12, shape: 'h', step: 3.92, move: p => set(clamp(Math.round((p.x - 24) / 3.92), 0, 100)) }); A.pick(p => { const i = id(p); if (i < 0) return null; const on = !q[i]; return { move: z => { const j = id(z); if (j >= 0) q[j] = on; sl.set(cnt()); } }; });
+    const sl = H.slider(panel, { label: 'Зафарбувати сотих', min: 0, max: 100, value: 0 }, v => { set(v); B.paint(); }); H.buttons(panel, [['🎲 Випадкове число', () => { set(H.rnd(1, 99)); B.paint(); }, 'brand'], ['🧹 Очистити', () => { set(0); B.paint(); }]]);
+    const live = H.live(panel), read = H.readout(panel, 'Число'); H.note(panel, 'Увесь квадрат — це 1. Один рядок — 0,1 (десята), одна клітинка — 0,01 (сота). <b>1% = 0,01 = 1/100</b>.'); B.hint('Веди пальцем чи мишкою по клітинках, щоб фарбувати їх, або тягни точку числовим променем.'); set(12); return B.end();
   });
 
-  /* =============== Подільність: решето Ератосфена, дільники, кратні =============== */
+  /* =============== Подільність =============== */
   reg('sieve', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 520, 440);
-    let mode = 'sieve', N = 36, k = 3, crossed = new Set(), primes = [], cur = 1;
-    const isP = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
-    const resetSieve = () => { crossed = new Set([1]); primes = []; cur = 1; draw(); };
-    const stepSieve = () => { let p = cur + 1; while (p <= 100 && (crossed.has(p))) p++; if (p > 100) return; cur = p; primes.push(p); for (let q = p * p; q <= 100; q += p) crossed.add(q); if (p * p > 100) { for (let q = p + 1; q <= 100; q++) if (!crossed.has(q)) primes.push(q); cur = 101; } draw(); };
-    const divs = n => { const r = []; for (let i = 1; i <= n; i++) if (n % i === 0) r.push(i); return r; };
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff'); const S = 46, X0 = 30, Y0 = 20, D = divs(N);
-      for (let n = 1; n <= 100; n++) { const i = (n - 1) % 10, j = Math.floor((n - 1) / 10), x = X0 + i * S, y = Y0 + j * 40;
-        let bg = '#F4F4FA', fg = C.ink, strike = false;
-        if (mode === 'sieve') { if (primes.includes(n)) { bg = '#DCFCE7'; fg = C.green; } else if (crossed.has(n)) { strike = true; fg = '#B5B8C9'; } if (n === cur) bg = '#BBF7D0'; }
-        else if (mode === 'mult') { if (n % k === 0) { bg = '#E0E7FF'; fg = C.brand; } }
-        else { if (D.includes(n)) { bg = '#FEF3C7'; fg = '#B45309'; } if (n === N) bg = '#FDE68A'; }
-        ctx.fillStyle = bg; rrect(ctx, x + 2, y + 2, S - 4, 36, 6); ctx.fill(); text(ctx, n, x + S / 2, y + 26, { align: 'center', bold: true, color: fg, size: 15 });
-        if (strike) { ctx.strokeStyle = C.red; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 8, y + 30); ctx.lineTo(x + S - 8, y + 10); ctx.stroke(); } }
-      const allP = [...Array(100)].map((_, i) => i + 1).filter(isP);
-      api.state = { N, ndiv: D.length, divs: D, k, nmult: Math.floor(100 / k), primes: primes.length };
-      read.set(mode === 'sieve' ? [['Знайдено простих', primes.length + ' з ' + allP.length], ['Останнє просте', primes.length ? primes[Math.min(primes.length - 1, primes.indexOf(cur) >= 0 ? primes.indexOf(cur) : primes.length - 1)] : '—']]
-        : mode === 'mult' ? [['Кратні ' + k + ' до 100', Math.floor(100 / k) + ' чисел'], ['Найменше кратне', k]]
-          : [['Дільники числа ' + N, D.join(', ')], ['Кількість дільників', D.length], ['Число', N === 1 ? 'ні просте, ні складене' : D.length === 2 ? 'просте' : 'складене']]);
-    };
-    H.seg(panel, { label: 'Режим', options: [['sieve', 'решето Ератосфена'], ['mult', 'кратні'], ['div', 'дільники']], value: 'sieve' }, v => { mode = v; bs.style.display = v === 'sieve' ? '' : 'none'; ks.el.style.display = v === 'mult' ? '' : 'none'; ns.el.style.display = v === 'div' ? '' : 'none'; draw(); });
-    const bs = H.buttons(panel, [['➡ Наступний крок', stepSieve, 'brand'], ['⏮ Спочатку', resetSieve]]);
-    const ks = H.slider(panel, { label: 'Кратні числа', min: 2, max: 15, value: k }, v => { k = v; draw(); }); ks.el.style.display = 'none';
-    const ns = H.slider(panel, { label: 'Дільники числа', min: 1, max: 100, value: N }, v => { N = v; draw(); }); ns.el.style.display = 'none';
-    const read = H.readout(panel, 'Результат');
-    H.note(panel, '<b>Решето:</b> закресли 1; обведи 2 і закресли всі кратні 2; потім наступне незакреслене число — 3 — і його кратні, і так далі. Незакреслені числа — <b>прості</b>.');
-    resetSieve();
-    return { destroy: () => st.destroy() };
+    const B = H.board(stage), A = B.view(620, w => Math.min(48, (w - 16) / 10) * 10 + 20, { fluid: true }); let mode = 'sieve', N = 36, M = 24, k = 3, cr = new Set([1]), pr = [], cur = 1, an = [], flash = {};
+    const COL = ['#5B4BF5', '#E5484D', '#EF8A17', '#12965A', '#0EA5E9'], isP = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }, divs = n => { const r = []; for (let i = 1; i <= n; i++) if (n % i === 0) r.push(i); return r; }, S = () => Math.min(48, (A.W - 16) / 10), X0 = () => (A.W - S() * 10) / 2, reset = () => { cr = new Set([1]); pr = []; cur = 1; an = []; B.paint(); };
+    const step = () => { an.forEach(q => cr.add(q)); an = []; let p = cur + 1; while (p <= 100 && cr.has(p)) p++; if (p > 100 || cur > 100) return; cur = p; pr.push(p); for (let q = p * p; q <= 100; q += p) if (!cr.has(q)) an.push(q); if (p * p > 100) { for (let q = p + 1; q <= 100; q++) if (!cr.has(q)) pr.push(q); cur = 101; } B.paint(); };
+    B.draw(() => { const c = A.ctx, s = S(), x0 = X0(), D = divs(N), D2 = divs(M), g = gcd(N, M); for (let n = 1; n <= 100; n++) { const x = x0 + (n - 1) % 10 * s, y = 10 + Math.floor((n - 1) / 10) * s; let col = null, fg = C.ink, cross = 0; if (mode === 'sieve') { if (pr.includes(n)) { const i = pr.indexOf(n); col = i < 4 ? COL[i] : C.green; fg = '#fff'; } else if (cr.has(n)) { const f = [2, 3, 5, 7].findIndex(q => n % q === 0); cross = 1; fg = n === 1 ? '#8D8AA8' : COL[f]; } } else if (mode === 'mult') { if (n % k === 0) { col = C.brand; fg = '#fff'; } } else if (mode === 'gcd') { const a = D.includes(n), b = D2.includes(n); if (a && b) { col = n === g ? C.green : '#7CCFA4'; fg = n === g ? '#fff' : C.ink; } else if (a) { col = '#8DB8FF'; } else if (b) { col = '#FFC58A'; } } else if (D.includes(n)) { col = n === N ? C.orange : '#FFD79A'; fg = n === N ? '#fff' : C.ink; }
+        if (col) block(c, x + 2, y + 2, s - 4, s - 4, col, 8); else { rrect(c, x + 2, y + 2, s - 4, s - 4, 8); c.fillStyle = cross ? '#F6F5FC' : '#EEECFB'; c.fill(); } tx(c, n, x + s / 2, y + s / 2 + 6, { align: 'center', size: Math.min(17, s * 0.42), color: fg }); if (cross) line(c, [[x + 7, y + s - 9], [x + s - 7, y + 9]], H.shade(COL[Math.max(0, [2, 3, 5, 7].findIndex(q => n % q === 0))], 0.35), 2); if (flash[n] > 0) disc(c, x + s / 2, y + s / 2, s * 0.6 * (1 - flash[n]) + s * 0.3, null, `rgba(229,72,77,${flash[n]})`, 4); }
+      const all = 25; api.state = { N, ndiv: D.length, divs: D, k, nmult: Math.floor(100 / k), primes: pr.length }; live.set(mode === 'sieve' ? (cur > 100 ? `Готово: ${cv(25, C.green)} простих чисел!` : `Просте число: ${cv(cur > 1 ? cur : '?', C.brand)}`) : mode === 'mult' ? `${k} · ${Math.floor(100 / k)} = ${k * Math.floor(100 / k)}` : mode === 'gcd' ? `НСД(${N}; ${M}) = ${cv(g, C.green)}<br>НСК(${N}; ${M}) = ${cv(lcm(N, M), C.brand)}` : `${N} = ${pf(N)}`);
+      read.set(mode === 'sieve' ? [['Знайдено простих', pr.length + ' з ' + all], ['Викреслюємо кратні', cur > 1 && cur <= 100 ? cur : '—']] : mode === 'mult' ? [['Кратні ' + k + ' до 100', Math.floor(100 / k) + ' чисел'], ['Найменше кратне', k]] : mode === 'gcd' ? [['Дільники ' + N, D.join(', ')], ['Дільники ' + M, D2.join(', ')], ['Спільні', D.filter(q => D2.includes(q)).join(', ')]] : [['Дільники числа ' + N, D.join(', ')], ['Кількість дільників', D.length], ['Число', N === 1 ? 'ні просте, ні складене' : D.length === 2 ? 'просте' : 'складене']]); });
+    const pf = n => { const r = []; for (let p = 2; n > 1; p++) while (n % p === 0) { r.push(p); n /= p; } return r.join(' · ') || '1'; }; let alt = 0;
+    A.tap(p => { const s = S(), i = Math.floor((p.x - X0()) / s), j = Math.floor((p.y - 10) / s); if (i < 0 || i > 9 || j < 0 || j > 9) return; const n = j * 10 + i + 1; if (mode === 'div') { N = n; ns.set(n); } else if (mode === 'mult' && n > 1 && n <= 15) { k = n; ks.set(n); } else if (mode === 'gcd') { if (alt++ % 2) { M = n; ns2.set(n); } else { N = n; ns.set(n); } } else if (mode === 'sieve') step(); });
+    H.seg(panel, { label: 'Режим', options: [['sieve', 'решето Ератосфена'], ['mult', 'кратні'], ['div', 'дільники'], ['gcd', 'НСД і НСК']], value: 'sieve' }, v => { mode = v; vis(); B.paint(); }); const bs = H.buttons(panel, [['➡ Наступний крок', step, 'brand'], ['⏮ Спочатку', reset]]), ks = H.slider(panel, { label: 'Кратні числа', min: 2, max: 15, value: k }, v => { k = v; B.paint(); }), ns = H.slider(panel, { label: 'Дільники числа', min: 1, max: 100, value: N }, v => { N = v; B.paint(); }), ns2 = H.slider(panel, { label: 'Друге число', min: 1, max: 100, value: M }, v => { M = v; B.paint(); });
+    const vis = () => { bs.style.display = mode === 'sieve' ? '' : 'none'; ks.el.style.display = mode === 'mult' ? '' : 'none'; ns.el.style.display = mode === 'div' || mode === 'gcd' ? '' : 'none'; ns2.el.style.display = mode === 'gcd' ? '' : 'none'; B.hint({ sieve: 'Торкнися таблиці або «Наступний крок»: кожне просте число викреслює всі свої кратні.', mult: 'Торкнися числа від 2 до 15, щоб побачити візерунок його кратних.', div: 'Торкнися будь-якого числа, і засвітяться всі його дільники.', gcd: 'Торкнися двох чисел по черзі. Зелені клітинки — спільні дільники, найтемніша — НСД.' }[mode]); };
+    const live = H.live(panel), read = H.readout(panel, 'Результат'); H.note(panel, '<b>Решето:</b> закресли 1; познач 2 і закресли всі кратні 2; потім наступне незакреслене число — 3 — і його кратні, і так далі. Незакреслені числа — <b>прості</b>.'); vis();
+    let acc = 0; B.loop(dt => { let ch = false; Object.keys(flash).forEach(n => { flash[n] -= dt * 2.4; ch = true; if (flash[n] <= 0) delete flash[n]; }); acc += dt; if (an.length && acc > 0.035) { acc = 0; const q = an.shift(); cr.add(q); flash[q] = 1; ch = true; } if (ch) B.paint(); }); return B.end();
   });
 
   /* =============== Дії з дробами =============== */
   reg('fracops', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 600, 380);
-    let a = 1, b = 2, c = 1, d = 3, op = '+';
-    const res = () => { if (op === '+') return frac(a * d + c * b, b * d); if (op === '−') return frac(a * d - c * b, b * d); if (op === '×') return frac(a * c, b * d); return frac(a * d, b * c); };
-    const bar = (ctx, y, n, dd, col, lab, maxW) => { const W = 360, w = Math.max(1, Math.ceil(Math.abs(n) / dd)); for (let k = 0; k < w; k++) { const x0 = 170 + k * (W + 10) / Math.max(1, w) * 0, xx = 170 + k * W / w; const ww = W / w - 6; for (let i = 0; i < dd; i++) { ctx.fillStyle = k * dd + i < Math.abs(n) ? col : '#F1F1F6'; ctx.fillRect(xx + i * ww / dd, y, ww / dd, 34); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(xx + i * ww / dd, y, ww / dd, 34); } ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(xx, y, ww, 34); void x0; void maxW; }
-      text(ctx, lab, 20, y + 23, { bold: true, size: 15 }); };
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff'); const [rn, rd] = res(), L = lcm(b, d);
-      if (op === '+' || op === '−') {
-        bar(ctx, 20, a, b, C.brand, `${a}/${b}`); bar(ctx, 64, c, d, C.orange, `${c}/${d}`);
-        text(ctx, `Спільний знаменник: НСК(${b}, ${d}) = ${L}`, 300, 128, { align: 'center', bold: true, color: C.mute, size: 13 });
-        bar(ctx, 140, a * L / b, L, C.brand, `${a}/${b} = ${a * L / b}/${L}`); bar(ctx, 184, c * L / d, L, C.orange, `${c}/${d} = ${c * L / d}/${L}`);
-        if (rn >= 0) bar(ctx, 250, rn * L / rd, L, C.green, `${op === '+' ? 'сума' : 'різниця'}`); else text(ctx, 'Результат від’ємний', 300, 275, { align: 'center', bold: true, color: C.red });
-      } else if (op === '×') {
-        const S = 220, x0 = 190, y0 = 30; for (let i = 0; i < b; i++) for (let j = 0; j < d; j++) { const inA = i < a, inC = j < c; ctx.fillStyle = inA && inC ? C.green : inA ? '#C7D2FE' : inC ? '#FDE68A' : '#F4F4FA'; ctx.fillRect(x0 + i * S / b, y0 + j * S / d, S / b - 2, S / d - 2); }
-        ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, S, S);
-        text(ctx, `${a}/${b} ширини`, x0 + S / 2, y0 + S + 22, { align: 'center', bold: true, color: C.brand }); text(ctx, `${c}/${d} висоти`, x0 - 10, y0 + S / 2, { align: 'right', bold: true, color: '#B45309' });
-        text(ctx, `зелених: ${a * c} з ${b * d}`, x0 + S + 20, y0 + S / 2, { bold: true, color: C.green });
-      } else { text(ctx, `${a}/${b} : ${c}/${d} = ${a}/${b} · ${d}/${c}`, 300, 120, { align: 'center', bold: true, size: 26 }); text(ctx, 'Ділення на дріб = множення на обернений дріб', 300, 170, { align: 'center', color: C.mute }); }
-      fdraw(ctx, a, b, 120, 330, { size: 22, color: C.brand }); text(ctx, op === '×' ? '·' : op === '÷' ? ':' : op, 160, 344, { align: 'center', bold: true, size: 26 }); fdraw(ctx, c, d, 200, 330, { size: 22, color: '#B45309' }); text(ctx, '=', 245, 344, { align: 'center', bold: true, size: 26 });
-      fdraw(ctx, a * (op === '÷' ? d : op === '×' ? c : d) + (op === '+' ? c * b : op === '−' ? -c * b : 0), op === '÷' ? b * c : b * d, 300, 330, { size: 22 }); text(ctx, '=', 350, 344, { align: 'center', bold: true, size: 26 });
-      text(ctx, ftxt(rn, rd), 380, 344, { bold: true, size: 26, color: C.green });
-      api.state = { rn, rd, v: rn / rd };
-      read.set([['Результат', ftxt(rn, rd)], ['Нескоротний дріб', rd === 1 ? String(rn) : `${rn}/${rd}`], ['Десятковий запис', fmt(rn / rd, 3) + (String(rn / rd).length > 6 ? '…' : '')]]);
-    };
-    H.seg(panel, { label: 'Дія', options: [['+', '＋'], ['−', '－'], ['×', '×'], ['÷', '÷']], value: '+' }, v => { op = v; draw(); });
-    H.slider(panel, { label: 'Перший дріб: чисельник', min: 1, max: 9, value: a }, v => { a = v; draw(); });
-    H.slider(panel, { label: 'Перший дріб: знаменник', min: 2, max: 12, value: b }, v => { b = v; draw(); });
-    H.slider(panel, { label: 'Другий дріб: чисельник', min: 1, max: 9, value: c }, v => { c = v; draw(); });
-    H.slider(panel, { label: 'Другий дріб: знаменник', min: 2, max: 12, value: d }, v => { d = v; draw(); });
-    const read = H.readout(panel, 'Відповідь');
-    H.note(panel, 'Щоб додати чи відняти дроби з різними знаменниками, зведи їх до <b>спільного знаменника</b>. Добуток дробів: a/b · c/d = ac/bd.');
-    draw();
-    return { destroy: () => st.destroy() };
+    const B = H.board(stage), A = B.view(620, 400, { fluid: true }); let a = 1, b = 2, c = 1, d = 3, op = '+'; const res = () => op === '+' ? frac(a * d + c * b, b * d) : op === '−' ? frac(a * d - c * b, b * d) : op === '×' ? frac(a * c, b * d) : frac(a * d, b * c), LX = 66, U = () => (A.W - LX - 22) / Math.max(1, Math.ceil(Math.max(a / b, c / d, op === '+' ? a / b + c / d : 0) - 1e-9)), OY = '#A85B00';
+    const bar = (g, y, n, q, col, h = 30, x = LX) => { const u = U(), w = u / q; for (let i = 0; i < Math.max(n, Math.ceil(n / q) * q); i++) { if (x + (i + 1) * w > A.W - 10) break; if (i < n) block(g, x + i * w + 0.8, y, w - 1.6, h, col, 4); else { rrect(g, x + i * w + 0.8, y, w - 1.6, h, 4); g.fillStyle = '#EFEDFB'; g.fill(); } } }, unit = (g, y0, y1) => { for (let i = 0; i * U() + LX <= A.W - 10; i++) line(g, [[LX + i * U(), y0], [LX + i * U(), y1]], 'rgba(27,22,64,.35)', 1.6, [4, 4]); };
+    B.draw(() => { const g = A.ctx, [rn, rd] = res(), L = lcm(b, d), S = Math.min(250, A.W - 120);
+      if (op === '+' || op === '−') { unit(g, 12, 306); bar(g, 20, a, b, '#6D5EF6'); fdraw(g, a, b, 32, 34, C.brand, 18); bar(g, 70, c, d, C.orange); fdraw(g, c, d, 32, 84, OY, 18); tx(g, `ріжемо на однакові частини: НСК(${b}; ${d}) = ${L}`, LX + 6, 126, { size: 14, color: C.mute, max: A.W - LX - 12 }); const p = a * L / b, q = c * L / d; bar(g, 142, p, L, '#6D5EF6'); fdraw(g, p, L, 32, 156, C.brand, 18); bar(g, 192, q, L, C.orange); fdraw(g, q, L, 32, 206, OY, 18);
+        if (op === '+') { bar(g, 256, p, L, '#6D5EF6'); const u = U(), w = u / L; for (let i = 0; i < q; i++) if (LX + (p + i + 1) * w < A.W - 8) block(g, LX + (p + i) * w + 0.8, 256, w - 1.6, 34, C.orange, 4); } else if (rn >= 0) { bar(g, 256, p - q, L, C.green, 34); const w = U() / L; for (let i = p - q; i < p; i++) { rrect(g, LX + i * w + 1, 256, w - 2, 34, 4); g.strokeStyle = C.orange; g.setLineDash([4, 3]); g.lineWidth = 2; g.stroke(); g.setLineDash([]); } } else tx(g, 'від’ємник більший, результат від’ємний', LX, 278, { color: C.red, max: A.W - LX - 10 }); tx(g, op === '+' ? 'разом' : 'лишок', 32, 278, { align: 'center', size: 14, color: C.green, max: 54 }); }
+      else if (op === '×') { const x0 = (A.W - S) / 2 + 16, y0 = 24; for (let i = 0; i < b; i++) for (let j = 0; j < d; j++) { const p = i < a, q = j < c; block(g, x0 + i * S / b + 1, y0 + (d - 1 - j) * S / d + 1, S / b - 2, S / d - 2, p && q ? C.green : p ? '#B9B0FF' : q ? '#FFD9AE' : '#F3F1FC', 4); } tx(g, `ширина ${Math.min(a, b)}/${b}`, x0 + S / 2, y0 + S + 24, { align: 'center', color: C.brand }); g.save(); g.translate(x0 - 12, y0 + S / 2); g.rotate(-Math.PI / 2); tx(g, `висота ${Math.min(c, d)}/${d}`, 0, 0, { align: 'center', color: OY }); g.restore(); }
+      else { unit(g, 16, 190); bar(g, 24, a, b, '#6D5EF6', 40); fdraw(g, a, b, 32, 42, C.brand, 18); const u = U(), w = c / d * u, k = rn / rd; for (let i = 0; i < Math.ceil(k - 1e-9) && i < 40; i++) { const f = Math.min(1, k - i); if (LX + (i + f) * w > A.W) break; block(g, LX + i * w + 1, 92, Math.max(2, w * f - 2), 40, C.orange, 5); if (w * f > 18) tx(g, f < 1 - 1e-9 ? 'частина' : i + 1, LX + i * w + w * f / 2, 118, { align: 'center', color: '#fff', size: 15, max: w * f - 6 }); } fdraw(g, c, d, 32, 110, OY, 18); tx(g, `Скільки разів ${c}/${d} вміщується в ${a}/${b}?`, LX, 172, { max: A.W - LX - 10, size: 15 }); tx(g, `${a}/${b} : ${c}/${d} = ${a}/${b} · ${d}/${c}`, A.W / 2, 240, { align: 'center', size: 24, max: A.W - 30 }); tx(g, 'ділимо — множимо на обернений дріб', A.W / 2, 272, { align: 'center', size: 14, color: C.mute, max: A.W - 20 }); }
+      const y = 352, m = A.W / 2; fdraw(g, a, b, m - 130, y, C.brand, 24); tx(g, op === '×' ? '·' : op === '÷' ? ':' : op, m - 92, y + 10, { align: 'center', size: 28 }); fdraw(g, c, d, m - 54, y, OY, 24); tx(g, '=', m - 14, y + 10, { align: 'center', size: 28 }); tx(g, ftxt(rn, rd), m + 16, y + 11, { size: 30, color: C.green, max: A.W / 2 - 24 });
+      api.state = { rn, rd, v: rn / rd }; live.set(`${fr(a, b)} ${op === '×' ? '·' : op === '÷' ? ':' : op} ${fr(c, d)} = ${op === '+' || op === '−' ? fr(`${a * L / b} ${op} ${c * L / d}`, L) + ' = ' : ''}${cv(fh(rn, rd), C.green)}`); read.set([['Результат', ftxt(rn, rd)], ['Нескоротний дріб', rd === 1 ? m1(rn) : `${m1(rn)}/${rd}`], ['Десятковий запис', neg(rn / rd, 3) + (Math.abs(rn / rd * 1000 % 1) > 1e-9 ? '…' : '')]]); });
+    const H1 = (get, set, y, col, q, on) => A.point({ at: () => [Math.min(A.W - 12, LX + get() / q() * U()), y()], on, color: col, shape: 'h', step: () => U() / q(), move: p => set(clamp(Math.round((p.x - LX) / U() * q()), 1, 9)) }); const pm = () => op === '+' || op === '−' || op === '÷'; H1(() => a, v => { a = v; sa.set(v); }, () => op === '÷' ? 44 : 35, C.brand, () => b, pm); H1(() => c, v => { c = v; sc.set(v); }, () => op === '÷' ? 112 : 85, C.orange, () => d, () => op === '+' || op === '−');
+    const sq = () => { const S = Math.min(250, A.W - 120); return [(A.W - S) / 2 + 16, 24, S]; }; A.point({ at: () => { const [x, y, S] = sq(); return [x + Math.min(a, b) / b * S, y + S - Math.min(c, d) / d * S]; }, on: () => op === '×', color: C.green, r: 11, step: () => sq()[2] / Math.max(b, d), move: p => { const [x, y, S] = sq(); a = clamp(Math.round((p.x - x) / S * b), 1, b); c = clamp(Math.round((y + S - p.y) / S * d), 1, d); sa.set(a); sc.set(c); } });
+    H.seg(panel, { label: 'Дія', options: [['+', '＋'], ['−', '－'], ['×', '×'], ['÷', '÷']], value: '+' }, v => { op = v; B.paint(); }); const sa = H.slider(panel, { label: 'Перший дріб: чисельник', min: 1, max: 9, value: a }, v => { a = v; B.paint(); }); H.slider(panel, { label: 'Перший дріб: знаменник', min: 2, max: 12, value: b }, v => { b = v; B.paint(); }); const sc = H.slider(panel, { label: 'Другий дріб: чисельник', min: 1, max: 9, value: c }, v => { c = v; B.paint(); }); H.slider(panel, { label: 'Другий дріб: знаменник', min: 2, max: 12, value: d }, v => { d = v; B.paint(); });
+    const live = H.live(panel), read = H.readout(panel, 'Відповідь'); H.note(panel, 'Щоб додати чи відняти дроби з різними знаменниками, зведи їх до <b>спільного знаменника</b>. Добуток дробів: a/b · c/d = ac/bd.'); B.hint('Тягни кінці смужок, а під час множення — зелений кут прямокутника.'); return B.end();
   });
 
   /* =============== Пряма та обернена пропорційність =============== */
   reg('proportion', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 600, 380);
-    let mode = 'direct', k = 30, S = 120;
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff'); const xs = [1, 2, 3, 4, 5, 6, 8, 10];
-      const f = x => mode === 'direct' ? k * x : S / x; const ym = mode === 'direct' ? k * 10 : S;
-      const rows = xs.map(x => [x, f(x)]);
-      ctx.fillStyle = C.soft; ctx.fillRect(20, 20, 160, 26); text(ctx, mode === 'direct' ? 'кг' : 'v, км/год', 55, 38, { align: 'center', bold: true }); text(ctx, mode === 'direct' ? 'вартість, грн' : 't, год', 135, 38, { align: 'center', bold: true });
-      rows.forEach(([x, y], i) => { const yy = 70 + i * 32; text(ctx, mode === 'direct' ? x : fmt(x * 10, 0), 55, yy, { align: 'center' }); text(ctx, fmt(mode === 'direct' ? y : S / (x * 10), 2), 135, yy, { align: 'center', bold: true, color: C.brand }); ctx.fillStyle = '#EEE'; ctx.fillRect(20, yy + 8, 160, 1); });
-      if (mode === 'direct') H.plot(ctx, { x: 240, y: 30, w: 330, h: 290 }, { xmax: 10, ymax: ym, gx: 2, gy: ym / 5, xl: 'кількість, кг', yl: 'вартість, грн', series: [{ pts: [[0, 0], [10, k * 10]], color: '#C7C2F5', w: 2 }, { pts: rows, dots: true, color: C.brand }] });
-      else H.plot(ctx, { x: 240, y: 30, w: 330, h: 290 }, { xmax: 100, ymax: S / 10, gx: 20, gy: S / 50, xl: 'швидкість, км/год', yl: 't, год', series: [{ pts: [...Array(46)].map((_, i) => [10 + i * 2, S / (10 + i * 2)]), color: '#C7C2F5', w: 2 }, { pts: xs.map(x => [x * 10, S / (x * 10)]), dots: true, color: C.brand }] });
-      api.state = { k, S };
-      read.set(mode === 'direct' ? [['Ціна 1 кг', k + ' грн'], ['Формула', 'вартість = ' + k + ' · кількість'], ['Висновок', 'у скільки разів більше кг — у стільки разів більша вартість']] : [['Відстань', S + ' км'], ['Формула', 't = ' + S + ' : v'], ['Висновок', 'у скільки разів більша швидкість — у стільки разів менший час']]);
-    };
-    H.seg(panel, { label: 'Залежність', options: [['direct', 'пряма (ціна × кількість)'], ['inverse', 'обернена (швидкість і час)']], value: 'direct' }, v => { mode = v; ks.el.style.display = v === 'direct' ? '' : 'none'; ss.el.style.display = v === 'direct' ? 'none' : ''; draw(); });
-    const ks = H.slider(panel, { label: 'Ціна 1 кг', min: 10, max: 100, step: 5, value: k, unit: 'грн' }, v => { k = v; draw(); });
-    const ss = H.slider(panel, { label: 'Відстань', min: 60, max: 300, step: 20, value: S, unit: 'км' }, v => { S = v; draw(); }); ss.el.style.display = 'none';
-    const read = H.readout(panel, 'Пропорційність');
-    H.note(panel, 'Пряма пропорційність: y = k·x, графік — промінь з початку координат. Обернена: x·y = const. <b>Пропорція</b> a : b = c : d ⇔ a·d = b·c.');
-    draw();
-    return { destroy: () => st.destroy() };
+    const B = H.board(stage), A = B.view(620, 150, { fluid: true, bg: '#F1F8FF' }), Q = B.view(620, 310, { fluid: true }); let mode = 'direct', k = 30, S = 120, x = 4, ax; const dir = () => mode === 'direct', f = v => dir() ? k * v : S / v, xm = () => dir() ? 10 : 100, ph = { t: 0 };
+    B.draw(() => { const c = A.ctx, W = A.W, y = f(x); if (dir()) { block(c, 10, 112, W - 20, 14, '#C99A5B', 5); const n = Math.ceil(x), z = Math.min(20, (W * 0.62) / 11 / 2 + 5); for (let i = 0; i < n; i++) { const ax2 = 30 + (i % 10) * z * 2.05, p = Math.min(1, x - i); c.save(); c.globalAlpha = p < 1 ? 0.35 + p * 0.4 : 1; ball(c, ax2, 112 - z, z, C.red); line(c, [[ax2, 112 - z * 1.9], [ax2 + 3, 112 - z * 2.4]], '#6B4A2A', 2.5); c.restore(); } tx(c, `${fmt(x, 1)} кг`, 16, 30, { size: 18, color: C.red }); tx(c, `${fmt(y, 0)} грн`, W - 14, 36, { align: 'right', size: 26, color: C.brand }); const nt = Math.min(20, Math.ceil(y / 50)); for (let i = 0; i < nt; i++) block(c, W - 66 - (i % 2) * 6, 100 - i * 2.6, 48, 10, '#7CB98B', 2); }
+      else { c.fillStyle = '#565B73'; c.fillRect(0, 84, W, 34); line(c, [[0, 101], [W, 101]], '#fff', 2, [14, 12]); const X = 34 + ph.t * (W - 80); H.car(c, X, 112, 0.95, C.blue, 1); tx(c, `${fmt(x, 0)} км/год`, 14, 30, { size: 18, color: C.red }); tx(c, `${fmt(y, 2)} год`, W - 14, 36, { align: 'right', size: 26, color: C.brand }); block(c, W - 20, 60, 5, 40, C.ink, 1); poly(c, [[W - 20, 60], [W - 44, 68], [W - 20, 76]], C.red); tx(c, `шлях ${S} км`, W / 2, 140, { align: 'center', size: 13, color: C.mute }); }
+      const g = Q.ctx, ym = dir() ? k * 10 : S / 10; ax = axes(g, { x: 54, y: 26, w: Q.W - 76, h: 230, xmax: xm(), gx: dir() ? 2 : 20, ymax: ym, xl: dir() ? 'кількість, кг' : 'швидкість, км/год', yl: dir() ? 'вартість, грн' : 'час, год' }); ax.fill([[0, 0], [x, 0], [x, y], [0, y]], dir() ? 'rgba(91,75,245,.1)' : 'rgba(18,150,90,.2)'); ax.fn(f, C.brand, 4, dir() ? 0 : S / ym); if (!dir()) tx(g, `S = ${S}`, ax.X(x) / 2 + 27, Math.min(250, (ax.Y(0) + ax.Y(y)) / 2 + 6), { align: 'center', color: C.green, size: 14, in: Q.W }); ax.drop(x, y, C.red); const x2 = x * 2; if (x2 <= xm()) { ax.dot(x2, f(x2), C.orange, 7); tx(g, dir() ? 'удвічі більше — удвічі дорожче' : 'удвічі швидше — удвічі менше часу', ax.X(x2), ax.Y(f(x2)) - 14, { align: 'center', size: 12, color: '#A85B00', box: true, in: Q.W }); }
+      api.state = { k, S }; live.set(dir() ? `${cv(fmt(x, 1), C.red)} кг · ${k} = ${cv(fmt(y, 0) + ' грн', C.brand)}` : `t = ${S} : ${cv(fmt(x, 0), C.red)} = ${cv(fmt(y, 2) + ' год', C.brand)}`); read.set(dir() ? [['Ціна 1 кг', k + ' грн'], ['Формула', 'вартість = ' + k + ' · кількість'], ['y : x', k + ' (не змінюється)']] : [['Відстань', S + ' км'], ['Формула', 't = ' + S + ' : v'], ['v · t', S + ' (не змінюється)']]); });
+    Q.point({ at: () => ax ? [ax.X(x), ax.Y(f(x))] : [0, 0], color: C.red, r: 11, shape: 'h', step: () => ax.X(dir() ? 0.5 : 5) - ax.X(0), move: p => { x = dir() ? clamp(snap(ax.iX(p.x), 0.5), 0.5, 10) : clamp(snap(ax.iX(p.x), 5), 10, 100); } });
+    H.seg(panel, { label: 'Залежність', options: [['direct', 'пряма (ціна × кількість)'], ['inverse', 'обернена (швидкість і час)']], value: mode }, v => { mode = v; x = dir() ? 4 : 40; ks.el.style.display = dir() ? '' : 'none'; ss.el.style.display = dir() ? 'none' : ''; B.paint(); }); const ks = H.slider(panel, { label: 'Ціна 1 кг', min: 10, max: 100, step: 5, value: k, unit: 'грн' }, v => { k = v; B.paint(); }), ss = H.slider(panel, { label: 'Відстань', min: 60, max: 300, step: 20, value: S, unit: 'км' }, v => { S = v; B.paint(); }); ss.el.style.display = 'none';
+    const live = H.live(panel), read = H.readout(panel, 'Пропорційність'); H.note(panel, 'Пряма пропорційність: y = k·x, графік — промінь з початку координат. Обернена: x·y = const. <b>Пропорція</b> a : b = c : d ⇔ a·d = b·c.'); B.hint('Тягни червону точку вздовж графіка. Помаранчева точка показує, що буде, якщо взяти вдвічі більше.'); B.loop(dt => { if (dir()) return; ph.t = (ph.t + dt * x / 100 * 0.6) % 1; B.paint(); }); return B.end();
   });
 
   /* =============== Координатна пряма: дії з цілими числами =============== */
   reg('intline', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 620, 300);
-    let a = -3, b = 5, op = '+', t = 1, abs = false;
-    const X0 = 310, U = 27, xp = v => X0 + v * U;
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff'); const y = 190, step = op === '+' ? b : -b, r = a + step;
-      ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(15, y); ctx.lineTo(605, y); ctx.stroke(); arrow(ctx, 590, y, 610, y, C.ink, 2);
-      for (let v = -10; v <= 10; v++) { ctx.fillStyle = v === 0 ? C.ink : '#777'; ctx.fillRect(xp(v) - 1, y - (v % 5 ? 6 : 10), 2, v % 5 ? 12 : 20); text(ctx, String(v).replace('-', '−'), xp(v), y + 26, { align: 'center', size: 12, bold: v === 0, color: v < 0 ? C.red : v > 0 ? C.blue : C.ink }); }
-      ctx.fillStyle = C.brand; ctx.beginPath(); ctx.arc(xp(a), y, 7, 0, 7); ctx.fill();
-      const e = a + step * t; if (step) { ctx.strokeStyle = step > 0 ? C.green : C.orange; ctx.lineWidth = 3; ctx.beginPath(); const mid = (xp(a) + xp(e)) / 2, hh = Math.min(90, Math.abs(xp(e) - xp(a)) / 2 + 20); ctx.moveTo(xp(a), y - 8); ctx.quadraticCurveTo(mid, y - 8 - hh * 1.2, xp(e), y - 8); ctx.stroke();
-        if (t >= 1) { arrow(ctx, xp(e) - Math.sign(step) * 6, y - 22, xp(e), y - 8, step > 0 ? C.green : C.orange, 3); text(ctx, (step > 0 ? '+' : '−') + Math.abs(step), mid, y - 20 - hh, { align: 'center', bold: true, color: step > 0 ? C.green : C.orange, size: 16 }); } }
-      if (t >= 1) { ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(xp(r), y, 7, 0, 7); ctx.fill(); }
-      if (abs) { ctx.strokeStyle = C.pink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(xp(0), y + 44); ctx.lineTo(xp(a), y + 44); ctx.stroke(); text(ctx, `|${String(a).replace('-', '−')}| = ${Math.abs(a)}`, (xp(0) + xp(a)) / 2, y + 66, { align: 'center', bold: true, color: C.pink }); }
-      const sb = b < 0 ? `(${String(b).replace('-', '−')})` : b;
-      text(ctx, `${String(a).replace('-', '−')} ${op} ${sb} = ${t >= 1 ? String(r).replace('-', '−') : '?'}`, 310, 40, { align: 'center', bold: true, size: 26 });
-      api.state = { r, a, b };
-      read.set([['Вираз', `${a} ${op} ${sb}`.replace(/-/g, '−')], ['Результат', t >= 1 ? String(r).replace('-', '−') : '…'], ['Рух по прямій', step > 0 ? 'праворуч на ' + step : step < 0 ? 'ліворуч на ' + (-step) : 'на місці']]);
-    };
-    const go = () => { t = 0; };
-    H.slider(panel, { label: 'Перше число a', min: -10, max: 10, value: a, fmt: v => String(v).replace('-', '−') }, v => { a = v; t = 1; draw(); });
-    H.seg(panel, { label: 'Дія', options: [['+', 'додати'], ['−', 'відняти']], value: '+' }, v => { op = v; go(); });
-    H.slider(panel, { label: 'Друге число b', min: -10, max: 10, value: b, fmt: v => String(v).replace('-', '−') }, v => { b = v; t = 1; draw(); });
-    H.buttons(panel, [['▶ Показати крок', go, 'brand']]);
-    H.check(panel, { label: 'Показати модуль числа a', value: false }, v => { abs = v; draw(); });
-    const read = H.readout(panel, 'Обчислення');
-    H.note(panel, 'Додати додатне число — рух <b>праворуч</b>, від’ємне — <b>ліворуч</b>. Відняти число — те саме, що додати протилежне: a − b = a + (−b).');
-    const stop = H.loop(dt => { if (t < 1) { t = Math.min(1, t + dt * 1.2); draw(); } });
-    draw();
-    return { destroy: () => { stop(); st.destroy(); } };
+    const B = H.board(stage), A = B.view(620, 340, { fluid: true, bg: '#EAF6FF' }); let a = -3, b = 5, op = '+', t = 1, ab = false; let LM = 10; const X = v => A.W / 2 + v * (A.W - 30) / (LM * 2 + 1), Yc = 206, st = () => op === '+' ? b : -b;
+    B.draw(() => { if (!A.dragging()) LM = Math.max(10, Math.abs(a), Math.abs(a + st())) + 1; const c = A.ctx, W = A.W, s = st(), r = a + s, u = X(1) - X(0); const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#BFE3FF'); g.addColorStop(0.5, '#F3FAFF'); g.addColorStop(1, '#FFE3C2'); c.fillStyle = g; c.fillRect(0, Yc - 8, W, 16); vec(c, 6, Yc, W - 4, Yc, C.ink, 2.5); for (let v = -LM; v <= LM; v++) { const m = v % 5 === 0; line(c, [[X(v), Yc - (m ? 12 : 6)], [X(v), Yc + (m ? 12 : 6)]], v === 0 ? C.ink : C.mute, v === 0 ? 3 : 1.3); if (u > 19 || m) tx(c, m1(v), X(v), Yc + 30, { align: 'center', size: u > 19 && !m ? 11 : 14, color: v < 0 ? C.blue : v > 0 ? '#C2410C' : C.ink }); }
+      const n = Math.abs(s), done = t * n, sg = Math.sign(s), col = s > 0 ? C.green : C.pink; for (let i = 0; i < n; i++) { if (i >= done) break; const x0 = X(a + sg * i), x1 = X(a + sg * (i + 1)); c.save(); c.strokeStyle = col; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x0, Yc - 9); c.quadraticCurveTo((x0 + x1) / 2, Yc - 9 - Math.max(18, u * 1.1), x1, Yc - 9); c.stroke(); c.restore(); }
+      if (n) { line(c, [[X(a), 132], [X(r), 132]], col, 4); vec(c, X(a), 132, X(r), 132, col, 4); tx(c, (s > 0 ? '+' : '−') + n, (X(a) + X(r)) / 2, 118, { align: 'center', size: 18, color: col, box: true, in: W }); line(c, [[X(a), 132], [X(a), Yc - 10]], col, 1.2, [3, 3]); line(c, [[X(r), 132], [X(r), Yc - 10]], col, 1.2, [3, 3]); }
+      const p = a + s * t, fr2 = t < 1 ? Math.abs(Math.sin(done * Math.PI)) : 0, fx = X(p), fy = Yc - 16 - fr2 * Math.max(14, u); disc(c, fx, fy, 9, '#3DB56B', '#1C7A40', 2); [-4, 4].forEach(q => { disc(c, fx + q, fy - 8, 3.6, '#fff', '#1C7A40', 1.5); disc(c, fx + q + sg, fy - 8, 1.6, C.ink); });
+      if (ab) { line(c, [[X(0), 262], [X(a), 262]], C.violet, 6); tx(c, `|${m1(a)}| = ${Math.abs(a)}`, (X(0) + X(a)) / 2, 288, { align: 'center', size: 17, color: C.violet, in: W }); }
+      const sb = b < 0 ? `(${m1(b)})` : b; tx(c, `${m1(a)} ${op} ${sb} = ${t >= 1 ? m1(r) : '?'}`, W / 2, 52, { align: 'center', size: 32, max: W - 30 }); if (b < 0) tx(c, `те саме, що ${m1(a)} ${op === '+' ? '−' : '+'} ${-b}`, W / 2, 80, { align: 'center', size: 15, color: C.mute }); tx(c, '❄ від’ємні', 10, 326, { size: 13, color: C.blue }); tx(c, 'додатні ☀', W - 10, 326, { size: 13, color: '#C2410C', align: 'right' });
+      api.state = { r, a, b }; live.set(`${m1(a)} ${op} ${sb} = ${t >= 1 ? cv(m1(r), C.brand) : '…'}`); read.set([['Вираз', `${m1(a)} ${op} ${sb}`], ['Результат', t >= 1 ? m1(r) : '…'], ['Рух по прямій', s > 0 ? 'праворуч на ' + s : s < 0 ? 'ліворуч на ' + -s : 'на місці']]); });
+    const iv = p => Math.round((p.x - A.W / 2) / (X(1) - X(0))); A.point({ at: () => [X(a), Yc], color: C.brand, r: 10, shape: 'h', step: () => X(1) - X(0), move: p => { a = clamp(iv(p), -10, 10); t = 1; as.set(a); } }); A.point({ at: () => [X(a + st()), 132], color: C.orange, r: 10, shape: 'h', step: () => X(1) - X(0), move: p => { const q = clamp(iv(p) - a, -10, 10); b = op === '+' ? q : -q || 0; t = 1; bs.set(b); } });
+    const go = () => { t = b ? 0 : 1; }; const as = H.slider(panel, { label: 'Перше число a', min: -10, max: 10, value: a, fmt: m1 }, v => { a = v; t = 1; B.paint(); }); H.seg(panel, { label: 'Дія', options: [['+', 'додати'], ['−', 'відняти']], value: '+' }, v => { op = v; go(); B.paint(); }); const bs = H.slider(panel, { label: 'Друге число b', min: -10, max: 10, value: b, fmt: m1 }, v => { b = v; t = 1; B.paint(); });
+    H.buttons(panel, [['▶ Показати крок', go, 'brand']]); H.check(panel, { label: 'Показати модуль числа a', value: false }, v => { ab = v; B.paint(); }); const live = H.live(panel), read = H.readout(panel, 'Обчислення'); H.note(panel, 'Додати додатне число — рух <b>праворуч</b>, від’ємне — <b>ліворуч</b>. Відняти число — те саме, що додати протилежне: a − b = a + (−b).'); B.hint('Фіолетова точка — перше число, помаранчева — кінець кроку. Жабка дострибає до відповіді.');
+    B.loop(dt => { if (t < 1) { t = Math.min(1, t + dt * 2.6 / Math.max(1, Math.abs(b))); B.paint(); } }); return B.end();
   });
 
   /* =============== Координатна площина =============== */
+  const PICS = { rocket: ['🚀 Ракета', [[0, 6], [2, 3], [2, -2], [4, -5], [1, -4], [0, -6], [-1, -4], [-4, -5], [-2, -2], [-2, 3], [0, 6]]], fish: ['🐟 Рибка', [[-6, 0], [-2, 3], [2, 1], [5, 4], [5, -4], [2, -1], [-2, -3], [-6, 0]]], cat: ['🐱 Кіт', [[-4, 5], [-2, 3], [2, 3], [4, 5], [5, 0], [3, -4], [-3, -4], [-5, 0], [-4, 5]]], star: ['⭐ Зірка', [[0, 6], [1, 2], [5, 2], [2, -1], [4, -5], [0, -2], [-4, -5], [-2, -1], [-5, 2], [-1, 2], [0, 6]]] };
   reg('coordplane', (stage, panel, cfg, api) => {
-    const st = H.canvas(stage, 460, 460);
-    let P = { x: 2, y: 3 }, target = null, score = 0, pts = [];
-    const O = 230, U = 32, X = v => O + v * U, Y = v => O - v * U;
-    const quarter = (x, y) => x > 0 && y > 0 ? 'I' : x < 0 && y > 0 ? 'II' : x < 0 && y < 0 ? 'III' : x > 0 && y < 0 ? 'IV' : 'на осі';
-    const s = v => String(v).replace('-', '−');
-    const draw = () => {
-      const { ctx } = st; st.clear('#fff');
-      ctx.strokeStyle = '#E3E1F7'; ctx.lineWidth = 1; for (let v = -6; v <= 6; v++) { ctx.beginPath(); ctx.moveTo(X(v), 30); ctx.lineTo(X(v), 430); ctx.moveTo(30, Y(v)); ctx.lineTo(430, Y(v)); ctx.stroke(); }
-      arrow(ctx, 20, O, 448, O, C.ink, 2); arrow(ctx, O, 440, O, 12, C.ink, 2); text(ctx, 'x', 440, O + 20, { bold: true }); text(ctx, 'y', O + 10, 20, { bold: true });
-      for (let v = -6; v <= 6; v++) if (v) { text(ctx, s(v), X(v), O + 16, { align: 'center', size: 10, color: C.mute }); text(ctx, s(v), O - 6, Y(v) + 4, { align: 'right', size: 10, color: C.mute }); }
-      [['I', 3.5, 5.5], ['II', -3.5, 5.5], ['III', -3.5, -5.5], ['IV', 3.5, -5.5]].forEach(([q, x, y]) => text(ctx, q, X(x), Y(y), { align: 'center', bold: true, size: 18, color: '#D6D3F5' }));
-      if (pts.length) { ctx.strokeStyle = C.orange; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y))); ctx.stroke(); pts.forEach(p => { ctx.fillStyle = C.orange; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 4, 0, 7); ctx.fill(); }); }
-      ctx.strokeStyle = C.brand; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(P.x), Y(P.y)); ctx.lineTo(X(P.x), O); ctx.moveTo(X(P.x), Y(P.y)); ctx.lineTo(O, Y(P.y)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = C.brand; ctx.beginPath(); ctx.arc(X(P.x), Y(P.y), 9, 0, 7); ctx.fill(); text(ctx, `M(${s(P.x)}; ${s(P.y)})`, X(P.x) + 12, Y(P.y) - 12, { bold: true, color: C.brand });
-      const hitT = target && target.x === P.x && target.y === P.y;
-      api.state = { x: P.x, y: P.y, q: quarter(P.x, P.y) };
-      read.set([['Точка M', `(${s(P.x)}; ${s(P.y)})`], ['Абсциса x', s(P.x)], ['Ордината y', s(P.y)], ['Координатна чверть', quarter(P.x, P.y)], ['Гра', target ? `постав точку (${s(target.x)}; ${s(target.y)}) ${hitT ? '✅' : ''} · влучань: ${score}` : 'натисни «Нова ціль»']]);
-    };
-    H.drag(st, p => Math.hypot(p.x - X(P.x), p.y - Y(P.y)) < 20, p => { const nx = Math.max(-6, Math.min(6, Math.round((p.x - O) / U))), ny = Math.max(-6, Math.min(6, Math.round((O - p.y) / U))); if (nx !== P.x || ny !== P.y) { P = { x: nx, y: ny }; if (target && P.x === target.x && P.y === target.y) score++; draw(); } });
-    H.buttons(panel, [['🎯 Нова ціль', () => { do { target = { x: H.rnd(-6, 6), y: H.rnd(-6, 6) }; } while (target.x === P.x && target.y === P.y); draw(); }, 'brand'], ['📍 Поставити точку ламаної', () => { pts.push({ ...P }); draw(); }], ['🧹 Очистити', () => { pts = []; draw(); }]]);
-    const read = H.readout(panel, 'Координати');
-    H.note(panel, 'Перше число — <b>абсциса</b> (по осі x), друге — <b>ордината</b> (по осі y). Перетягуй точку M. Можна будувати ламані за точками.');
-    draw();
-    return { destroy: () => st.destroy() };
+    const B = H.board(stage), A = B.view(440, 440, { zoom: 1.35 }); let P = { x: 2, y: 3 }, goal = null, score = 0, pts = [], pic = null, pi = 0, fx = []; const O = 220, U = 33, X = v => O + v * U, Y = v => O - v * U, quar = (x, y) => x > 0 && y > 0 ? 'I' : x < 0 && y > 0 ? 'II' : x < 0 && y < 0 ? 'III' : x > 0 && y < 0 ? 'IV' : 'на осі';
+    const target = () => pic ? (pi < PICS[pic][1].length ? { x: PICS[pic][1][pi][0], y: PICS[pic][1][pi][1] } : null) : goal;
+    B.draw(() => { const c = A.ctx; [['I', 0, 0, '#F0FBF4'], ['II', -1, 0, '#FFF7EC'], ['III', -1, 1, '#F1F6FF'], ['IV', 0, 1, '#FDF1F7']].forEach(([q, i, j, col]) => { c.fillStyle = col; c.fillRect(O + i * 210, j ? O : O - 210, 210, 210); tx(c, q, O + (i ? -190 : 172), O + (j ? 196 : -178), { size: 24, color: 'rgba(91,75,245,.28)' }); }); for (let v = -6; v <= 6; v++) { line(c, [[X(v), 12], [X(v), 428]], '#DCD7F4', 1); line(c, [[12, Y(v)], [428, Y(v)]], '#DCD7F4', 1); }
+      vec(c, 8, O, 436, O, C.ink, 2.4); vec(c, O, 432, O, 4, C.ink, 2.4); tx(c, 'x', 424, O + 24, { size: 16 }); tx(c, 'y', O + 12, 18, { size: 16 }); for (let v = -6; v <= 6; v++) if (v) { tx(c, m1(v), X(v), O + 17, { align: 'center', size: 12, color: C.mute }); tx(c, m1(v), O - 7, Y(v) + 4, { align: 'right', size: 12, color: C.mute }); }
+      const dr = pic ? PICS[pic][1].slice(0, pi) : pts.map(p => [p.x, p.y]); if (dr.length > 1) { if (pic && !target()) poly(c, dr.map(p => [X(p[0]), Y(p[1])]), 'rgba(239,138,23,.3)'); line(c, dr.map(p => [X(p[0]), Y(p[1])]), C.orange, 3.5); } dr.forEach(p => disc(c, X(p[0]), Y(p[1]), 5, C.orange, '#fff', 1.5));
+      line(c, [[X(P.x), Y(P.y)], [X(P.x), O]], C.blue, 2.4, [5, 4]); line(c, [[X(P.x), Y(P.y)], [O, Y(P.y)]], C.red, 2.4, [5, 4]); disc(c, X(P.x), O, 4, C.blue); disc(c, O, Y(P.y), 4, C.red); fx.forEach(q => { for (let i = 0; i < 12; i++) { const an = i / 12 * TAU, r = (1 - q.a) * 46; disc(c, q.x + Math.cos(an) * r, q.y + Math.sin(an) * r, 5 * q.a, [C.orange, C.pink, C.green][i % 3]); } });
+      tx(c, `M(${m1(P.x)}; ${m1(P.y)})`, X(P.x) + (P.x > 3 ? -14 : 14), Y(P.y) + (P.y > 4 ? 28 : -16), { size: 17, align: P.x > 3 ? 'right' : 'left', color: C.brand, box: true }); const T = target(); api.state = { x: P.x, y: P.y, q: quar(P.x, P.y) };
+      live.set(T ? `Постав M у точку ${cv(`(${m1(T.x)}; ${m1(T.y)})`, C.orange)}` : pic ? `${PICS[pic][0]} готова!` : `M(${cv(m1(P.x), C.blue)}; ${cv(m1(P.y), C.red)})`); read.set([['Абсциса x', m1(P.x)], ['Ордината y', m1(P.y)], ['Координатна чверть', quar(P.x, P.y)], pic ? ['Точка малюнка', `${Math.min(pi, PICS[pic][1].length)} з ${PICS[pic][1].length}`] : ['Гра', goal || score ? `влучань: ${score}` : 'натисни «Нова ціль»']]); });
+    const boom = () => fx.push({ x: X(P.x), y: Y(P.y), a: 1 }), check = () => { const T = target(); if (T && T.x === P.x && T.y === P.y) { boom(); if (pic) pi++; else { score++; goal = null; newGoal(); } } }, newGoal = () => { do goal = { x: H.rnd(-6, 6), y: H.rnd(-6, 6) }; while (goal.x === P.x && goal.y === P.y); };
+    A.point({ at: () => [X(P.x), Y(P.y)], color: C.brand, r: 12, step: U, move: p => { P = { x: clamp(Math.round((p.x - O) / U), -6, 6), y: clamp(Math.round((O - p.y) / U), -6, 6) }; }, end: check }); A.tap(p => { P = { x: clamp(Math.round((p.x - O) / U), -6, 6), y: clamp(Math.round((O - p.y) / U), -6, 6) }; check(); });
+    H.buttons(panel, [['🎯 Нова ціль', () => { pic = null; sel.set(''); newGoal(); B.paint(); }, 'brand'], ['📍 Поставити точку ламаної', () => { pic = null; sel.set(''); pts.push({ ...P }); B.paint(); }], ['🧹 Очистити', () => { pts = []; pic = null; goal = null; sel.set(''); B.paint(); }]]); const sel = H.select(panel, { label: 'Намалюй за координатами', options: [['', '— обери малюнок —']].concat(Object.entries(PICS).map(([k, v]) => [k, v[0]])) }, v => { pic = v || null; pi = 0; pts = []; goal = null; B.paint(); });
+    const live = H.live(panel), read = H.readout(panel, 'Координати'); H.note(panel, 'Перше число — <b>абсциса</b> (по осі x), друге — <b>ордината</b> (по осі y).'); B.hint('Тягни точку M або просто торкнися площини. Обери малюнок і з’єднай усі точки за координатами.'); B.loop(dt => { if (fx.length) { fx.forEach(q => { q.a -= dt * 1.6; }); fx = fx.filter(q => q.a > 0); B.paint(); } }); return B.end();
   });
 })();

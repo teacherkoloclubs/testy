@@ -971,7 +971,7 @@
   /* ---- повернення на те саме місце сторінки ----
      Повертаючись зі сторінки уроку (презентація, конспект, тест…) до списку параграфів,
      прокручуємо до того параграфа й підсвічуємо його; для інших сторінок — відновлюємо прокрутку. */
-  const SCROLL_CONTENT = ['slides', 'plan', 'notes', 'test', 'units', 'kr', 'sim', 'games', 'lab', 'drill', 'chat', 'help'];
+  const SCROLL_CONTENT = ['slides', 'plan', 'notes', 'test', 'units', 'kr', 'sim', 'games', 'blocks', 'lab', 'drill', 'chat', 'help'];
   let SCROLL = {}; try { SCROLL = JSON.parse(sessionStorage.getItem('scrollPos') || '{}') || {}; } catch (e) { SCROLL = {}; }
   let scrollJob = 0;
   function scrollSave(h) {
@@ -1074,6 +1074,7 @@
       if (p[0] === 'sim') return await renderSim(p[1], p[2], p[3]);
       if (p[0] === 'my') return await renderMy(p[1]);
       if (p[0] === 'achievements') return await renderAchievements();
+      if (p[0] === 'blocks' || (p[0] === 'games' && p[1] === 'blocks3')) return await renderBlocks(p[0] === 'blocks' ? p[1] : '');
       if (p[0] === 'games') return await renderGames(p[1], p[2], p[3]);
       if (p[0] === 'chat') return await renderChat(p[1], p[2], p[3]);
       if (p[0] === 'help') return renderHelp(p[1]);
@@ -1253,7 +1254,7 @@
       <nav class="card pnav" id="pnav" aria-label="Швидкий перехід до параграфа"><div class="pnav-h">🧭 Швидкий перехід до параграфа</div>
         ${course.sections.map(s => `<div class="pnav-row"><button type="button" class="pnav-sec" data-go="sec-${s.n}" style="--sc:${s.color || meta.color}" title="${esc(s.title)}">${s.n}</button><div class="pnav-chips">${s.lessons.map(l => `<button type="button" class="pnav-p ${user.role === 'student' && isDone(l.id) ? 'done' : ''}" data-go="les-${l.id}" title="${pm(id)}${l.n}. ${esc(l.title)}">${pm(id) === '§' ? '§' : ''}${l.n}</button>`).join('')}<button type="button" class="pnav-p pnav-t ${user.role === 'student' && isDone('section-' + s.n) ? 'done' : ''}" data-go="sum-${s.n}" title="Підсумковий тест за розділ ${s.n}">🏁</button></div></div>`).join('')}
       </nav>
-      ${hasUnits(id) ? unitsCard(id, results) : ''}${hasKr(id) ? krCard(id, results) : ''}${simsCount(sims) ? simsCard(id, sims) : ''}${labs.length ? labsCard(id, labs) : ''}${drillCard(id, course)}${critCard(meta)}
+      ${hasUnits(id) ? unitsCard(id, results) : ''}${hasKr(id) ? krCard(id, results) : ''}${simsCount(sims) ? simsCard(id, sims) : ''}${labs.length ? labsCard(id, labs) : ''}${window.BlocksPortal ? BlocksPortal.card(id) : ''}${drillCard(id, course)}${critCard(meta)}
       ${course.sections.map(s => `
         <section class="section-block" id="sec-${s.n}">
           <div class="section-head"><span class="sn" style="--sc:${s.color || meta.color}">${s.n}</span><h2>${esc(s.title)}</h2><span class="tag">${s.lessons.length} ${plural(s.lessons.length, 'урок', 'уроки', 'уроків')}</span></div>
@@ -1510,6 +1511,18 @@
     else view = Object.assign({ active: false }, Games.play(box, o, +gi));
   }
 
+  /* ---------------- «Кубохутір» — гра з блоків, 3 клас (js/blocks) ---------------- */
+  async function renderBlocks(level) {
+    const B = window.BlocksPortal;
+    if (!B || (user.role === 'student' && +user.cls !== B.CLS) || !B.SUBJECTS.some(canCourse)) { location.hash = '#/'; return; }
+    document.body.classList.add('theme-primary');
+    const here = location.hash;
+    $app.innerHTML = `<div class="crumbs"><a href="#/class/${B.CLS}">${B.CLS} клас</a><span>›</span>${level ? '<a href="#/blocks">Кубохутір</a>' : '<span>Кубохутір</span>'}</div><div id="kBox"><div class="loader"><span></span></div></div>`;
+    const box = $app.querySelector('#kBox');
+    const g = await B.open(box, { uid: user.uid, level, staff: isStaff(), saveStars: m => { if (Store.saveGameStars && user.role === 'student') Store.saveGameStars(m).catch(() => { /* зірки лишаються в браузері й дошлються зі сторінки досягнень */ }); } });
+    if (location.hash !== here) g.destroy(); else view = g;
+  }
+
   /* ---------------- досягнення в іграх ---------------- */
   /* курси з іграми для класу (тексти уроків для таблиць) */
   async function gameCourses(cls) {
@@ -1519,6 +1532,7 @@
       if (!sj.id || sj.archived || !courseExists(sj.id)) continue;
       try { const c = await loadCourse(sj.id); if ((c.games || []).length) out.push({ id: sj.id, name: sj.name, icon: sj.icon, sections: c.sections.map(sec => ({ n: sec.n, title: sec.title, lessons: sec.lessons.map(l => ({ id: l.id, n: l.n, title: l.title, emoji: l.emoji })) })) }); } catch (e) { /* курс не завантажився */ }
     }
+    if (window.BlocksPortal && +cls === BlocksPortal.CLS && out.length) out.push(BlocksPortal.COURSE);
     return out;
   }
   const badgeHtml = b => `<div class="ach-badge ${b.done ? 'done' : ''}" title="${esc(b.desc)}"><span class="ab-ico">${b.icon}</span><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>
