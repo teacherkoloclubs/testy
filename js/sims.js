@@ -282,9 +282,10 @@
   async function open(root, o) {
     close();
     const libName = o.sim.lib || LIB_OF[(o.course.match(/^[a-z]+/) || [''])[0]] || 'phys';
-    if (!TYPES[o.sim.type]) await o.loadScript(`js/sims/${libName}.js`).catch(() => null);
-    if (!TYPES[o.sim.type]) await o.loadScript('js/sims/gen.js').catch(() => null);
-    const fn = TYPES[o.sim.type]; if (!fn) throw new Error('Симуляцію не знайдено: ' + o.sim.type);
+    const k = libName + ':' + o.sim.type, gk = 'gen:' + o.sim.type;
+    if (!TYPES[k]) await o.loadScript(`js/sims/${libName}.js`).catch(() => null);
+    if (!TYPES[k] && !TYPES[gk]) await o.loadScript('js/sims/gen.js').catch(() => null);
+    const fn = TYPES[k] || TYPES[gk] || TYPES[o.sim.type]; if (!fn) throw new Error('Симуляцію не знайдено: ' + o.sim.type);
     root.innerHTML = `${o.crumbs || ''}
       <div class="card sim-head"><div><h1>🧪 ${esc(o.sim.title)}</h1><p class="muted">${esc(o.subtitle || '')}</p></div>${o.nav || ''}</div>
       ${o.sim.intro ? `<div class="sim-intro">${rt(o.sim.intro)}</div>` : ''}
@@ -298,5 +299,6 @@
   }
   function close() { if (current && current.destroy) { try { current.destroy(); } catch (e) { console.warn(e); } } current = null; }
 
-  window.Sims = { reg: (t, f) => { TYPES[t] = f; }, open, close, H, has: t => !!TYPES[t] };
+  /* однакові назви типів у різних бібліотеках не заважають одна одній: ключ — «бібліотека:тип» */
+  window.Sims = { reg: (t, f) => { const m = ((document.currentScript && document.currentScript.src) || '').match(/sims\/(\w+)\.js/); if (m) TYPES[m[1] + ':' + t] = f; TYPES[t] = f; }, open, close, H, has: t => !!TYPES[t], get: (lib, t) => TYPES[lib + ':' + t] };
 })();

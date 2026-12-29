@@ -3657,3 +3657,17 @@ window.SIMS_DATA.eng9 = {
   }
  ]
 };
+
+/* Живі моделі, редакція 20261230a */
+(function (d) {
+  d[1].push({"lib":"lang2","type":"numbers","title":"Dates and numbers","intro":"Обери дату й **прочитай її англійською**.","tasks":[{"q":"Your birthday is 3 May. You say…","opts":["the third of May","the three of May","May three"],"a":"the third of May"}]});
+  d[2].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"work"},"tasks":[{"q":"Finished action in the past uses…","opts":["Past Simple","Present Continuous","Present Simple"],"a":"Past Simple"}]});
+  d[3].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"Which is correct?","opts":["as stylish as","as stylish than","so stylish than"],"a":"as stylish as"}]});
+  d[4].push({"lib":"lang2","type":"often","title":"How often?","intro":"Always, sometimes чи **never**?","tasks":[{"q":"How ___ do you watch TV?","opts":["often","many","long time"],"a":"often"}]});
+  d[4].push({"lib":"lang2","type":"clock","title":"What time is it?","intro":"Тягни стрілки й **читай час англійською**. Натисни Listen, щоб почути.","tasks":[{"q":"The programme starts at 19:50. It’s…","opts":["ten to eight","ten past seven","ten to seven"],"a":"ten to eight"}]});
+  d[5].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"build"},"tasks":[{"q":"A plan or intention: I ___ be an engineer.","opts":["am going to","was","have been"],"a":"am going to"}]});
+  d[6].push({"lib":"lang2","type":"numbers","title":"Dates and numbers","intro":"Обери дату й **прочитай її англійською**.","tasks":[{"q":"Bell got the patent in 1876. Read the year.","opts":["eighteen seventy-six","eighteen seven six","one thousand eighteen seventy-six"],"a":"eighteen seventy-six"}]});
+  d[7].push({"lib":"lang2","type":"amount","title":"How much? How many?","intro":"Клади їжу на тарілку: **a, some, a few, a lot of**.","tasks":[{"q":"There is too ___ plastic in the oceans.","opts":["much","many","few"],"a":"much"},{"q":"There are too ___ cars in the city.","opts":["many","much","little"],"a":"many"}]});
+  d[8].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"write"},"tasks":[{"q":"This time tomorrow she ___ a report.","opts":["will be writing","wrote","has written"],"a":"will be writing"},{"q":"She ___ a letter. It’s ready.","opts":["has just written","is writing","will write"],"a":"has just written"}]});
+  d[9].push({"lib":"lang2","type":"street","title":"Asking the way","intro":"Керуй пішоходом: **turn left, turn right, go straight on**.","tasks":[{"q":"Walk ___ the bridge.","opts":["over","in","between"],"a":"over"},{"q":"“Перехрестя” — це…","opts":["crossroads","corner shop","pavement"],"a":"crossroads"}]});
+})(window.SIMS_DATA.eng9);

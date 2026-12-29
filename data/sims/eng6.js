@@ -4256,3 +4256,22 @@ window.SIMS_DATA.eng6 = {
   }
  ]
 };
+
+/* Живі моделі, редакція 20261230a */
+(function (d) {
+  d[1].push({"lib":"lang2","type":"numbers","title":"Dates and numbers","intro":"Обери дату й **прочитай її англійською**.","tasks":[{"q":"1991 is read as…","opts":["nineteen ninety-one","one nine nine one","nineteen hundred one"],"a":"nineteen ninety-one"}]});
+  d[2].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"work"},"tasks":[{"q":"She ___ every day.","opts":["works","is working","work"],"a":"works"},{"q":"She ___ at the moment.","opts":["is working","works","worked"],"a":"is working"}]});
+  d[2].push({"lib":"lang2","type":"often","title":"How often?","intro":"Always, sometimes чи **never**?","tasks":[{"q":"Рідко — це…","opts":["rarely","usually","always"],"a":"rarely"}]});
+  d[3].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"The superlative of “heavy” is…","opts":["the heaviest","the most heavy","heavier"],"a":"the heaviest"}]});
+  d[3].push({"lib":"lang2","type":"preps","title":"Where is the cat?","intro":"Перетягни кота: **прийменник** зміниться.","tasks":[{"q":"Mum is ___ to me in the photo.","opts":["next","behind","between"],"a":"next"}]});
+  d[4].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"build"},"tasks":[{"q":"They ___ a tree house last summer.","opts":["built","build","have built"],"a":"built"}]});
+  d[5].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"The comparative of “good” is…","opts":["better","gooder","best"],"a":"better"},{"q":"This bag is ___ expensive one here.","opts":["the most","more","most"],"a":"the most"}]});
+  d[5].push({"lib":"lang2","type":"amount","title":"How much? How many?","intro":"Клади їжу на тарілку: **a, some, a few, a lot of**.","tasks":[{"q":"How ___ money have you got?","opts":["much","many","few"],"a":"much"}]});
+  d[6].push({"lib":"lang2","type":"amount","title":"How much? How many?","intro":"Клади їжу на тарілку: **a, some, a few, a lot of**.","tasks":[{"q":"There are a ___ eggs in the fridge.","opts":["few","little","much"],"a":"few"},{"q":"Which noun is uncountable?","opts":["bread","egg","apple"],"a":"bread"}]});
+  d[6].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"cook"},"tasks":[{"q":"Tomorrow at 5 she ___ dinner.","opts":["will be cooking","cooked","has cooked"],"a":"will be cooking"}]});
+  d[7].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"A cheetah is ___ than a lion.","opts":["faster","more fast","fastest"],"a":"faster"}]});
+  d[7].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"play"},"tasks":[{"q":"At 5 o’clock yesterday they ___ football.","opts":["were playing","played","are playing"],"a":"were playing"}]});
+  d[8].push({"lib":"lang2","type":"street","title":"Asking the way","intro":"Керуй пішоходом: **turn left, turn right, go straight on**.","tasks":[{"q":"“Go straight on” українською…","opts":["Ідіть прямо","Поверніть ліворуч","Зупиніться"],"a":"Ідіть прямо"},{"q":"Excuse me, ___ can I get to the station?","opts":["how","what","who"],"a":"how"}]});
+  d[8].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"read"},"tasks":[{"q":"She has just ___ this book.","opts":["read","reads","reading"],"a":"read"}]});
+  d[9].push({"lib":"lang2","type":"clock","title":"What time is it?","intro":"Тягни стрілки й **читай час англійською**. Натисни Listen, щоб почути.","tasks":[{"q":"The plane leaves ___ half past nine.","opts":["at","on","in"],"a":"at"},{"q":"17:40 is…","opts":["twenty to six","twenty past five","twenty to five"],"a":"twenty to six"}]});
+})(window.SIMS_DATA.eng6);

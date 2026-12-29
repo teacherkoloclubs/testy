@@ -4091,3 +4091,18 @@ window.SIMS_DATA.eng7 = {
   }
  ]
 };
+
+/* Живі моделі, редакція 20261230a */
+(function (d) {
+  d[1].push({"lib":"lang2","type":"often","title":"How often?","intro":"Always, sometimes чи **never**?","tasks":[{"q":"Choose the correct sentence.","opts":["She is always happy.","She always is happy.","Always she happy is."],"a":"She is always happy."}]});
+  d[2].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"read"},"tasks":[{"q":"Be quiet! The baby ___.","opts":["is sleeping","sleeps","slept"],"a":"is sleeping"}]});
+  d[3].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"cook"},"tasks":[{"q":"While Dad ___, I was laying the table.","opts":["was cooking","cooked","cooks"],"a":"was cooking"}]});
+  d[3].push({"lib":"lang2","type":"often","title":"How often?","intro":"Always, sometimes чи **never**?","tasks":[{"q":"Hardly ever означає…","opts":["майже ніколи","дуже часто","завжди"],"a":"майже ніколи"}]});
+  d[4].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"cook"},"tasks":[{"q":"___ you ever cooked borshch?","opts":["Have","Did","Are"],"a":"Have"}]});
+  d[4].push({"lib":"lang2","type":"amount","title":"How much? How many?","intro":"Клади їжу на тарілку: **a, some, a few, a lot of**.","tasks":[{"q":"Add ___ salt.","opts":["a little","a few","many"],"a":"a little"}]});
+  d[5].push({"lib":"lang2","type":"numbers","title":"Dates and numbers","intro":"Обери дату й **прочитай її англійською**.","tasks":[{"q":"the 24th of August is read as…","opts":["the twenty-fourth of August","the twenty-four of August","August twenty-four"],"a":"the twenty-fourth of August"},{"q":"2005 is read as…","opts":["two thousand and five","twenty zero five","two hundred five"],"a":"two thousand and five"}]});
+  d[6].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"He is as ___ as his brother.","opts":["tall","taller","tallest"],"a":"tall"}]});
+  d[7].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"work"},"tasks":[{"q":"Repeated action in the present uses…","opts":["Present Simple","Past Simple","Future Continuous"],"a":"Present Simple"}]});
+  d[8].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"The film was ___ interesting than the play.","opts":["more","most","the most"],"a":"more"}]});
+  d[9].push({"lib":"lang2","type":"street","title":"Asking the way","intro":"Керуй пішоходом: **turn left, turn right, go straight on**.","tasks":[{"q":"Take the first turning ___ the left.","opts":["on","in","at"],"a":"on"}]});
+})(window.SIMS_DATA.eng7);

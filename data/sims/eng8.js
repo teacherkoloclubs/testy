@@ -4113,3 +4113,17 @@ window.SIMS_DATA.eng8 = {
   }
  ]
 };
+
+/* Живі моделі, редакція 20261230a */
+(function (d) {
+  d[1].push({"lib":"lang2","type":"clock","title":"What time is it?","intro":"Тягни стрілки й **читай час англійською**. Натисни Listen, щоб почути.","tasks":[{"q":"3:05 is…","opts":["five past three","five to three","three past five"],"a":"five past three"}]});
+  d[2].push({"lib":"lang2","type":"preps","title":"Where is the cat?","intro":"Перетягни кота: **прийменник** зміниться.","tasks":[{"q":"The board is ___ the teacher, she can’t see it.","opts":["behind","in front of","in"],"a":"behind"}]});
+  d[3].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"A true friend is ___ than money.","opts":["more important","importanter","most important"],"a":"more important"}]});
+  d[4].push({"lib":"lang2","type":"often","title":"How often?","intro":"Always, sometimes чи **never**?","tasks":[{"q":"80–90 % of the time is…","opts":["usually","rarely","sometimes"],"a":"usually"}]});
+  d[5].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"play"},"tasks":[{"q":"She has been playing the piano ___ 2020.","opts":["since","for","from"],"a":"since"},{"q":"They have been playing ___ two hours.","opts":["for","since","at"],"a":"for"}]});
+  d[6].push({"lib":"lang2","type":"numbers","title":"Dates and numbers","intro":"Обери дату й **прочитай її англійською**.","tasks":[{"q":"1814 is read as…","opts":["eighteen fourteen","one eight one four","eighteen hundred four"],"a":"eighteen fourteen"}]});
+  d[7].push({"lib":"lang2","type":"often","title":"How often?","intro":"Always, sometimes чи **never**?","tasks":[{"q":"My grandfather ___ smoke, but he doesn’t now.","opts":["used to","is used to","uses"],"a":"used to"}]});
+  d[8].push({"lib":"lang2","type":"compare","title":"Who is taller?","intro":"Змінюй величини й читай **порівняння**.","tasks":[{"q":"Hoverla is ___ mountain in Ukraine.","opts":["the highest","higher","the most high"],"a":"the highest"}]});
+  d[9].push({"lib":"lang2","type":"street","title":"Asking the way","intro":"Керуй пішоходом: **turn left, turn right, go straight on**.","tasks":[{"q":"It’s ___ to the bank.","opts":["next","near of","between"],"a":"next"}]});
+  d[9].push({"lib":"lang2","type":"tenses","title":"Tenses on a time line","intro":"Посунь дію по лінії часу: **час дієслова** зміниться сам.","cfg":{"v":"write"},"tasks":[{"q":"She ___ to London twice this year.","opts":["has been","was being","is"],"a":"has been"}]});
+})(window.SIMS_DATA.eng8);

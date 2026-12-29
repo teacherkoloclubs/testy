@@ -121,5 +121,14 @@
   }
   function destroy() { if (current && current.destroy) { try { current.destroy(); } catch (e) { console.warn(e); } } current = null; document.body.classList.remove('lab-printing'); }
 
-  window.Labs = { reg, list, open, destroy, mean, fmt, has: c => !!(LIST[c] && LIST[c].length) };
+  /* установка на основі живої моделі: модель без готових відповідей + кнопка запису показів.
+     rec(state) → рядок таблиці або текст-підказка, якщо записувати ще рано */
+  const simBench = (lib, type, cfg, rec, show) => (stage, panel, api) => {
+    const fn = window.Sims.get(lib, type); if (!fn) throw new Error('Модель не завантажилася: ' + lib);
+    if (!show) panel.classList.add('lab-blind');
+    const inst = fn(stage, panel, cfg || {}, api);
+    api.H.buttons(panel, [['📥 Записати в таблицю', () => { const r = rec(api.state, api.rows); if (typeof r === 'string') api.toast(r); else if (r) api.record(r); }, 'brand']]);
+    return inst;
+  };
+  window.Labs = { simBench, reg, list, open, destroy, mean, fmt, has: c => !!(LIST[c] && LIST[c].length) };
 })();
