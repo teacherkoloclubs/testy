@@ -106,10 +106,3 @@
 @media(max-width:640px){.gd-sorts{grid-template-columns:1fr 1fr}.gd-s{flex-wrap:wrap;gap:4px 6px;padding:6px}.gd-s>div{flex:1 1 60%}.gd-s button{width:100%}.gd-lh{flex-direction:column;gap:2px}.gd-s small{display:none}.gd-card p{font-size:14px;margin-bottom:9px}.gd-bar{gap:3px;padding:4px;width:calc(100% - 8px)}.gd-bar b{font-size:10px}.gd-bar small{font-size:11.5px}.gd-bar kbd{display:none}.gd-bar button{padding:3px 1px;border-width:2px}.gd-i{font-size:21px}}
 @media(max-height:480px){.gd-bar b{display:none}.gd-bar{padding:4px}.gd-bar button{flex-direction:row;justify-content:center;gap:4px;padding:3px}.gd-i{font-size:19px}}
 @media(pointer:coarse){.gd-bar kbd{display:none}}
-/* ---------- «Летючі їжачки» ---------- */
-.ar-tile.k-hedge{background:linear-gradient(180deg,#B4501C,#CE6A2C)!important;color:#fff;border:0;border-left:0!important}.ar-tile.k-hedge p{color:#fff}.ar-tile.k-hedge .ar-stars i:not(.on){color:rgba(255,255,255,.6)}
-.hg-cv{position:absolute;inset:0;display:block}.hg-bar button{width:132px;padding:3px 5px 6px}.hg-bar canvas{width:62px;height:45px}.hg-bar small{font-size:11.5px;font-weight:600;color:#4A4670;line-height:1.2;text-align:center}.hg-bar.off{opacity:.45;pointer-events:none}
-@keyframes hgHey{50%{transform:translateX(-50%) translateY(-10px)}}.hg-bar.hey{animation:hgHey .3s 2}
-@media(max-width:760px){.hg-bar small{display:none}.hg-bar canvas{width:46px;height:34px}}@media(max-height:480px){.hg-bar button{flex-direction:column;padding:1px 3px}.hg-bar canvas{width:44px;height:30px}.gd-bar.hg-bar b{display:block;font-size:11.5px}.hg-bar small{display:none}}
-@media(prefers-reduced-motion:reduce){.hg-bar.hey{animation:none}}
-.pk-say{background:#EFEBFF!important;color:#3B2C9E!important;border:0;border-radius:9px;padding:4px 10px;font-weight:800;font-size:13px;cursor:pointer}.arena-more{margin-top:26px}.arena-more h2{margin:0 0 12px}

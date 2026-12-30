@@ -17,7 +17,7 @@
 
   window.ParkourGame = function (st, M, api, tools) {
     const T = window.THREE3, { esc, rt, shuffle, pairQ, plain } = tools;
-    const jr = api.cls <= 4, small = matchMedia('(pointer:coarse)').matches;
+    const small = matchMedia('(pointer:coarse)').matches;
     const pref = (k, d) => { const v = api.pref.get(k); return v == null ? d : v; };
 
     /* ---------- запитання: спершу з уроку, далі з пройдених уроків розділу ---------- */
@@ -34,7 +34,7 @@
     /* ---------- розмітка ---------- */
     let hero = pref('hero', HERO[0]), low = pref('low', false), snd = pref('snd', false);
     st.innerHTML = `<div class="pk" tabindex="-1"><div class="pk-view"></div>
-      <div class="pk-hud"><span class="pk-chip" data-t>⏱ 0:00</span><span class="pk-chip" data-c>🪙 0/0</span><span class="pk-chip" data-g></span><i></i>
+      <div class="pk-hud"><span class="pk-chip" data-t>⏱ 0:00</span><span class="pk-chip" data-c>🪙 0/0</span><span class="pk-chip" data-g>🚪 0/5</span><i></i>
         <button type="button" data-snd title="Звук" aria-label="Звук"></button><button type="button" data-low title="Простіша графіка для слабких комп’ютерів" aria-label="Простіша графіка"></button><button type="button" data-full title="На весь екран" aria-label="На весь екран">⛶</button><button type="button" data-pause title="Пауза (P)" aria-label="Пауза">⏸</button></div>
       <div class="pk-prog" aria-hidden="true"><i></i></div><div class="pk-toast" aria-live="polite"></div><div class="pk-quiz" hidden aria-live="polite"></div>
       <button type="button" class="pk-help" hidden>🪂 Перенести до брами</button>
@@ -61,7 +61,6 @@
     const letterTex = (s, bg, fg, w, h, size) => { const c = document.createElement('canvas'); c.width = w || 256; c.height = h || 256; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg || '#fff'; x.font = `800 ${size || 170}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, c.width / 2, c.height / 2 + 8); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 
     /* ---------- складові смуги ---------- */
-    const CT = jr ? 1.5 : 0.75; /* скільки секунд тримається хитка плита */
     const R = rng(hash(M.course.id + ':' + M.lesson.id)), S = [], coins = [], bars = [], gates = [], anim = [], secs = [];
     /* S — тверді тіла: x, z — центр, y — верх, w × h × d (коробка) або r (диск) */
     const solid = o => { o = Object.assign({ on: true, dx: 0, dy: 0, dz: 0, h: 0.6 }, o); if (o.r) { o.w = o.d = o.r * 2; } S.push(o); return o; };
@@ -77,12 +76,12 @@
     /* ділянки: отримують і повертають точку краю {x, y, z}; шлях іде у бік −z */
     const PAL = ['#FF8A5C', '#FFC145', '#5CC8D7', '#A98BEB', '#FF7FA3'];
     const SEC = {
-      isles(c) { let { x, y, z } = c; const n = jr ? 5 : 6; for (let i = 0; i < n; i++) { const r = lerp(2, 1.45, i / n) + R() * 0.2 + (jr ? 0.5 : 0); z -= r + (jr ? 1.5 : 2.4) + R() * 0.5; x = clamp(x + (R() - 0.5) * (jr ? 3 : 4.4), -5, 5); y += R() * (jr ? 0.35 : 0.75); island(x, y, z, +r.toFixed(1)); if (i % 2 || i === 0) coin(x, y, z); z -= r; } return { x, y, z }; },
+      isles(c) { let { x, y, z } = c; const n = 6; for (let i = 0; i < n; i++) { const r = lerp(2, 1.45, i / n) + R() * 0.2; z -= r + 2.4 + R() * 0.5; x = clamp(x + (R() - 0.5) * 4.4, -5, 5); y += R() * 0.75; island(x, y, z, +r.toFixed(1)); if (i % 2 || i === 0) coin(x, y, z); z -= r; } return { x, y, z }; },
       ferry(c, p) { let { x, y, z } = c; for (let i = 0; i < 4; i++) { z -= 1.4 + 2.2; const o = slab(x, y, z, 3, 2.8, PAL[p]), a = 2.6, w = 0.95 + R() * 0.25, f = R() * 6, up = i === 2; o.move = t => up ? [x, y + (Math.sin(t * w + f) + 1) * 0.8, o.z0] : [x + Math.sin(t * w + f) * a, y, o.z0]; o.z0 = z; o.x0 = x; coin(0, 0, 0, o); z -= 1.4; if (up) y += 0.8; if (i === 1) { z -= 2.4 + 1.4; island(x, y, z, 1.6); z -= 1.6; } } return { x, y, z }; },
       spin(c, p) { let { x, y, z } = c; for (let i = 0; i < 2; i++) { const r = 4.6; z -= r + 2.2; const o = solid({ x, y, z, r, h: 0.6, my: -0.3 }); o.m = mesh(geo('sd', () => new T.CylinderGeometry(r, r * 0.94, 0.6, 36)), mat(PAL[p]), x, y - 0.3, z); mesh(geo('sr', () => new T.TorusGeometry(r * 0.62, 0.09, 6, 40)), mat('#ffffff'), 0, 0.31, 0, o.m, 0).rotation.x = Math.PI / 2;
-          mesh(geo('sp', () => new T.CylinderGeometry(0.45, 0.6, 1.1, 14)), mat('#4B3B73'), x, y + 0.55, z); solid({ x, y: y + 1.1, z, r: 0.5, h: 1.1 }); const b = mesh(rbox(r * 1.94, 0.42, 0.42), mat('#E5383B'), x, y + 0.42, z); bars.push({ x, y: y + 0.42, z, r: r * 0.97, a: R() * 3, w: (i ? -1 : 1) * (jr ? 0.7 : 1.15 + i * 0.25), m: b });
+          mesh(geo('sp', () => new T.CylinderGeometry(0.45, 0.6, 1.1, 14)), mat('#4B3B73'), x, y + 0.55, z); solid({ x, y: y + 1.1, z, r: 0.5, h: 1.1 }); const b = mesh(rbox(r * 1.94, 0.42, 0.42), mat('#E5383B'), x, y + 0.42, z); bars.push({ x, y: y + 0.42, z, r: r * 0.97, a: R() * 3, w: (i ? -1 : 1) * (1.15 + i * 0.25), m: b });
           coin(x - 2.9, y, z); coin(x + 2.9, y, z); y += 0.3; z -= r; } return { x, y, z }; },
-      crumble(c, p) { let { x, y, z } = c; const U = jr ? 1.55 : 1.2; for (let i = 0; i < (jr ? 5 : 8); i++) { z -= U + (jr ? 1.9 : 2.4); x = clamp(x + (i % 2 ? 1 : -1) * (0.9 + R() * 1.1), -5, 5); y += 0.18; slab(x, y, z, U * 2, U * 2, i % 2 ? PAL[p] : '#FFF0D0', { crumble: 1, ct: -1 }); if (i % 3 === 1) coin(x, y, z); z -= U; } return { x, y, z }; },
+      crumble(c, p) { let { x, y, z } = c; for (let i = 0; i < 8; i++) { z -= 1.2 + 2.4; x = clamp(x + (i % 2 ? 1 : -1) * (0.9 + R() * 1.1), -5, 5); y += 0.18; slab(x, y, z, 2.4, 2.4, i % 2 ? PAL[p] : '#FFF0D0', { crumble: 1, ct: -1 }); if (i % 3 === 1) coin(x, y, z); z -= 1.2; } return { x, y, z }; },
       pads(c, p) { let { x, y, z } = c; for (let i = 0; i < 3; i++) { z -= 1.8 + 2.2; const o = slab(x, y, z, 3, 3.6, '#5B4B8A'); const m = mesh(geo('tp', () => new T.CylinderGeometry(1, 1.1, 0.25, 22)), mat('#FF5FA2', { emissive: '#5A0F35' }), 0, 0.36, -0.4, o.m); solid({ x, y: y + 0.18, z: z - 0.4, r: 1, h: 0.2, pad: 17.2, m: null, pm: m }); z -= 1.8; y += 3.6; z -= 2.6 + 2; x = clamp(x + (R() - 0.5) * 3, -4, 4); island(x, y, z, 2.2); coin(x, y, z); coin(x, y - 0.6, z + 4.6); z -= 2.2; } return { x, y, z }; },
       blink(c, p) { let { x, y, z } = c; for (let i = 0; i < 6; i++) { z -= 1.35 + 2.3; x = clamp(x + (R() - 0.5) * 2.4, -5, 5); y += R() * 0.4; const col = i % 2 ? '#3FC1C9' : '#FFB100', o = slab(x, y, z, 2.7, 2.7, col, { blink: i % 2 }); o.m.material = new T.MeshLambertMaterial({ color: col, transparent: true }); if (i % 2) coin(x, y, z); z -= 1.35; } return { x, y, z }; }
     };
@@ -98,7 +97,7 @@
       const shore = wz - 0.7 - 1.8; bigIsle(c.x, y, shore, 11, 3.6); gates.push(g); return { x: c.x, y, z: shore - 1.8 }; };
 
     /* складання смуги */
-    const order = ['isles'].concat((() => { const a = jr ? ['spin', 'crumble', 'pads'] : ['ferry', 'spin', 'crumble', 'pads', 'blink']; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, jr ? 2 : 4); })());
+    const order = ['isles'].concat((() => { const a = ['ferry', 'spin', 'crumble', 'pads', 'blink']; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, 4); })());
     bigIsle(0, 0, 1.5, 12, 10); tree(-4.6, 0, 4, 1.2); tree(4.8, 0, 3.2, 1); tree(4.4, 0, -1.6, 0.7);
     let cur = { x: 0, y: 0, z: -3.5 }; order.forEach((k, i) => { const a = cur.z; cur = SEC[k](cur, i % PAL.length); secs.push({ k, z: a }); cur = gateAt(cur, i); });
     const fin = { x: cur.x, y: cur.y, z: cur.z - 2.4 - 5 }; bigIsle(fin.x, fin.y, fin.z, 13, 10); tree(fin.x - 5, fin.y, fin.z - 3, 1.2); tree(fin.x + 5, fin.y, fin.z - 3, 1.1);
@@ -135,7 +134,7 @@
     const btns = () => { $('[data-snd]').textContent = snd ? '🔊' : '🔇'; $('[data-low]').textContent = low ? '🐢' : '✨'; };
     const card = (h, b) => { over.innerHTML = `<div class="pk-card">${h}</div>`; over.hidden = false; const x = over.querySelector('[data-go]'); if (x) { x.onclick = b; x.focus({ preventScroll: true }); } };
     const KEYS = small ? 'Ліворуч — <b>джойстик</b>, праворуч — <b>стрибок</b>. Проведи пальцем по екрану, щоб повернути камеру.' : '<b>W A S D</b> або <b>стрілки</b> — біг, <b>пробіл</b> — стрибок. Тягни мишкою або тисни <b>Q</b> / <b>E</b>, щоб повернути камеру. <b>P</b> — пауза.';
-    const startCard = () => { card(`<h3>Небесні острови</h3><p>Добіжи до золотого порталу. Дорогою — <b>${gates.length === 5 ? 'п’ять брам' : 'три брами'}</b>: стань на плиту з правильною відповіддю. Хибна плита провалиться.</p><p class="pk-keys">${KEYS}</p>
+    const startCard = () => { card(`<h3>Небесні острови</h3><p>Добіжи до золотого порталу. Дорогою — <b>п’ять брам</b>: стань на плиту з правильною відповіддю. Хибна плита провалиться.</p><p class="pk-keys">${KEYS}</p>
         <div class="pk-hero" role="group" aria-label="Колір костюма">${HERO.map((c, i) => `<button type="button" data-h="${c}" class="${c === hero ? 'on' : ''}" style="--h:${c}" aria-label="Колір ${i + 1}"></button>`).join('')}</div>
         ${rec ? `<p class="pk-rec">👻 Твій рекорд: <b>${mmss(rec.t)}</b>. Напівпрозорий привид покаже, як ти тоді біг(ла).</p>` : ''}<button type="button" class="btn brand" data-go>Почати</button>`, () => { over.hidden = true; mode = 'play'; if (small && innerWidth < 1000) full(true); root.focus({ preventScroll: true }); toast(`Ділянка 1: <b>${NAMES[order[0]]}</b>`); });
       over.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { hero = b.dataset.h; api.pref.set('hero', hero); me.suit.color.set(hero); over.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('on', x === b)); }); };
@@ -160,10 +159,10 @@
 
     /* ---------- фізика ---------- */
     const inside = (o, x, z, m) => o.r ? Math.hypot(x - o.x, z - o.z) < o.r + m : Math.abs(x - o.x) < o.w / 2 + m && Math.abs(z - o.z) < o.d / 2 + m;
-    const respawn = quiet => { for (const o of S) if (o.crumble) { o.ct = -1; o.on = true; } Object.assign(P, { x: spawn.x, y: spawn.y, z: spawn.z, vx: 0, vy: 0, vz: 0, on: null, kx: 0, kz: 0 }); hold = 0; holdK = -1; if (!quiet) { falls++; if (!quiz) { secFalls++; if (secFalls >= (jr ? 2 : 4) && gates[gi]) $('.pk-help').hidden = false; } } };
+    const respawn = quiet => { for (const o of S) if (o.crumble) { o.ct = -1; o.on = true; } Object.assign(P, { x: spawn.x, y: spawn.y, z: spawn.z, vx: 0, vy: 0, vz: 0, on: null, kx: 0, kz: 0 }); hold = 0; holdK = -1; if (!quiet) { falls++; if (!quiz) { secFalls++; if (secFalls >= 4 && gates[gi]) $('.pk-help').hidden = false; } } };
     const moveWorld = (t, dt) => { for (const o of S) { if (o.move) { const [x, y, z] = o.move(t); o.dx = x - o.x; o.dy = y - o.y; o.dz = z - o.z; o.x = x; o.y = y; o.z = z; }
         if (o.blink != null) { const ph = (t / 1.9 + o.blink) % 2 ; o.on = ph < 1.35; const warn = ph > 1 && ph < 1.35; o.m.material.opacity = o.on ? warn ? 0.55 + 0.35 * Math.sin(t * 28) : 1 : 0.13; }
-        if (o.crumble) { if (o.ct >= 0) { o.ct += dt; if (o.ct > CT && o.on) o.on = false; if (o.ct > 3.4) { o.ct = -1; o.on = true; } } }
+        if (o.crumble) { if (o.ct >= 0) { o.ct += dt; if (o.ct > 0.75 && o.on) o.on = false; if (o.ct > 3.4) { o.ct = -1; o.on = true; } } }
         if (o.falling) { o.vy -= G * dt; o.y += o.vy * dt; if (o.y < o.y0 - 1.2) o.on = false; if (o.y < o.y0 - 30) o.falling = false; } } };
     const physics = dt => {
       let ix = 0, iz = 0; if (mode === 'play') { ix = K.r - K.l + J.x; iz = K.f - K.b - J.y; const L = Math.hypot(ix, iz); if (L > 1) { ix /= L; iz /= L; } }
@@ -193,7 +192,7 @@
     const V = new T.Vector3(); let lastT = 0, acc = 0, raf = 0, dead = false, slowN = 0, fpsN = 0, fpsT = 0, walkT = 0;
     const ghostAt = t => { if (!ghost) return; const i = t * 5, n = Math.floor(i), p = rec.p, u = i - n; if (mode === 'start' || (n + 1) * 3 + 2 >= p.length) { ghost.visible = false; return; } const a = n * 3, b = a + 3, x = lerp(p[a], p[b], u) / 20, y = lerp(p[a + 1], p[b + 1], u) / 20, z = lerp(p[a + 2], p[b + 2], u) / 20, dx = p[b] - p[a], dz = p[b + 2] - p[a + 2]; ghost.visible = Math.hypot(x - P.x, z - P.z) > 0.9; ghost.position.set(x, y, z); if (Math.hypot(dx, dz) > 2) ghost.rotation.y = Math.atan2(dx, dz); pose(ghost, Math.hypot(dx, dz) / 20 * 5, Math.abs(p[b + 1] - p[a + 1]) > 6, t); };
     const draw = dt => {
-      for (const o of S) { if (!o.m) { if (o.pm) { o.pt = Math.max(0, (o.pt || 0) - dt); o.pm.scale.y = 1 + o.pt * 5; } continue; } if (o.move || o.ans != null) o.m.position.set(o.x, o.y + o.my, o.z); else if (o.crumble) { const c = o.ct; o.m.position.set(o.x + (c >= 0 && c < CT ? Math.sin(w * 60) * 0.05 : 0), o.y + o.my - (c > CT ? Math.pow(c - CT, 2) * 14 : 0), o.z); o.m.visible = c < CT + 1.2; if (c > 3.1 || c < 0) o.m.visible = true, o.m.position.y = o.y + o.my; } }
+      for (const o of S) { if (!o.m) { if (o.pm) { o.pt = Math.max(0, (o.pt || 0) - dt); o.pm.scale.y = 1 + o.pt * 5; } continue; } if (o.move || o.ans != null) o.m.position.set(o.x, o.y + o.my, o.z); else if (o.crumble) { const c = o.ct; o.m.position.set(o.x + (c >= 0 && c < 0.75 ? Math.sin(w * 60) * 0.05 : 0), o.y + o.my - (c > 0.75 ? Math.pow(c - 0.75, 2) * 14 : 0), o.z); o.m.visible = c < 0.75 || c < 2; if (c > 3.1 || c < 0) o.m.visible = true, o.m.position.y = o.y + o.my; } }
       for (const c of coins) if (!c.got) { if (c.on) { c.x = c.on.x; c.z = c.on.z; c.y = c.on.y + 0.9; c.m.position.set(c.x, c.y, c.z); } c.m.rotation.y = w * 2.6 + c.z; }
       for (const b of bars) b.m.rotation.y = b.a;
       ring.rotation.z = w; ringIn.material.opacity = 0.45 + Math.sin(w * 3) * 0.12;

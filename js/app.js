@@ -769,11 +769,9 @@
       sec('dz', '🏠', 'Домашнє завдання та ігри', '', [
         'Кнопка <b>🏠 Д/з</b> біля параграфа відкриває творче домашнє завдання.',
         'У <b>5–9 класах</b> кнопка <b>🎮 Ігри</b> є біля кожного параграфа. 5–6 клас: «Квест-карта розділу», «Детектив», «Ланцюжок», «Битва знань», «Кросворд». 7–9 клас: «Знавець», «Брейн-ринг на час», «Логічна сітка», «Дебати», «Ескейп-рум», «Кросворд на час». Запитання — із твого параграфа.',
-        '<b>🏝️ Паркур знань</b> — 3D-гра. Біжи клавішами <b>W A S D</b> або стрілками, стрибай пробілом; на телефоні — джойстик і кнопка стрибка. Біля кожної брами стань на плиту з правильною відповіддю. Якщо гра гальмує, натисни ✨ угорі: увімкнеться простіша графіка.',
-        '<b>🤖 Арена роботів</b> — бій 3 на 3 з комп’ютерними роботами. Збирай ядра в центрі й неси на синю базу: там чекає запитання, і правильна відповідь збільшує здобич. Рух — <b>W A S D</b>, постріл — мишка або пробіл, суперсила — <b>E</b>; на телефоні — два джойстики.',
-        '<b>🌻 Сад знань</b> — захисти теплицю від шкідників. Посади рослину, натисни на неї й дай правильну відповідь, щоб вона виросла: три стадії росту. За зірки, зібрані в саду в різних параграфах, відкривай нові рослини й піднімай рівень їхніх сортів. Зірки зберігаються у твоєму профілі, а розподіл рівнів — на цьому комп’ютері.',
-        '<b>🦔 Летючі їжачки</b> — рогатка й фортеці Хмуриків. Обери їжачка з умінням і дай відповідь: правильна його зарядить, після хибної полетить звичайний. Відтягни їжачка назад і відпусти; у польоті клацни, щоб увімкнути вміння. Без мишки: стрілки й пробіл.',
-        '<b>Паркур, Арена, Сад і Їжачки є в усіх класах.</b> У 1–4 класах вони легші й розміщені під назвою «Великі ігри»; якщо на пристрої є український голос, кнопка 🔊 прочитає запитання вголос. У 1 класі відкрий картку <b>🎡 Ігри</b> на головній сторінці.',
+        '<b>🏝️ Паркур знань</b> (5–9 класи) — 3D-гра. Біжи клавішами <b>W A S D</b> або стрілками, стрибай пробілом; на телефоні — джойстик і кнопка стрибка. Біля кожної брами стань на плиту з правильною відповіддю. Якщо гра гальмує, натисни ✨ угорі: увімкнеться простіша графіка.',
+        '<b>🤖 Арена роботів</b> (5–9 класи) — бій 3 на 3 з комп’ютерними роботами. Збирай ядра в центрі й неси на синю базу: там чекає запитання, і правильна відповідь збільшує здобич. Рух — <b>W A S D</b>, постріл — мишка або пробіл, суперсила — <b>E</b>; на телефоні — два джойстики.',
+        '<b>🌻 Сад знань</b> (5–9 класи) — захисти теплицю від шкідників. Посади рослину, натисни на неї й дай правильну відповідь, щоб вона виросла: три стадії росту. За зірки, зібрані в саду в різних параграфах, відкривай нові рослини й піднімай рівень їхніх сортів. Зірки зберігаються у твоєму профілі, а розподіл рівнів — на цьому комп’ютері.',
         'Кнопка <b>🎮 Ігри</b> (у початковій школі) — 8 ігор до кожного уроку: 3 класичні (наприклад, «Знайди пару», «Склади слово», «Так чи ні?») і 5 анімованих — «Розклади по кошиках», «Що спочатку?», симуляція «Робот-помічник», «Перегони знань» і клавіатурний тренажер «Друкарик».',
         'За кожну гру отримуєш від 1 до 3 ⭐. У розділі <b>🏆 Досягнення</b> видно всі твої зірки й медалі.'], ['Ігри стають складнішими від класу до класу: у 4 класі робота треба програмувати.']),
       sec('sim', '🧪', 'Симуляції та лабораторні роботи', 'Інтерактивні моделі й віртуальні досліди до розділів.', [
@@ -865,8 +863,8 @@
       sec('t-games59', '🎮', 'Ігри для 5–9 класів', 'Ігри, що складаються із запитань і термінів параграфа.', [
         'Кнопка <b>🎮 Ігри</b> є біля кожного параграфа 5–9 класів. Портал сам добирає запитання, терміни й пари з презентації, конспекту й тестів цього параграфа.',
         '<b>5–6 класи</b>: «Квест-карта розділу», «Детектив», «Ланцюжок», «Битва знань», «Кросворд» (якщо матеріалу мало — ще й «Брейн-ринг на час»). <b>7–9 класи</b>: «Знавець», «Брейн-ринг на час», «Логічна сітка», «Дебати», «Ескейп-рум», «Кросворд на час».',
-        '<b>🏝️ Паркур знань</b> — 3D-гра для всіх класів: смуга перешкод із брамами (п’ять у 5–9 класах, три в 1–4), де треба обрати правильну відповідь. Поки учень читає запитання, час зупинено. Зірки дають за відповіді, а не за швидкість. Рекорд і «привид» зберігаються лише в браузері цього комп’ютера.',
-        '<b>🤖 Арена роботів</b> і <b>🌻 Сад знань</b> — 3D-ігри, <b>🦔 Летючі їжачки</b> — гра з фізикою польоту; усі вони є в 1–9 класах. Під час запитання гра зупиняється. Три рівні складності; для 1–6 класів спочатку обрано «Легко». Для 1 класу запитання взято з окремого набору (лічба, букви, природа, безпека), бо уроків ще немає. Зірки цих ігор не входять до рейтингу класу в розділі «🏆 Ігри». Роботи та шкідники лише «вимикаються» чи зникають, насильства над людьми немає.',
+        '<b>🏝️ Паркур знань</b> — 3D-гра для всіх 5–9 класів: смуга перешкод із п’ятьма брамами, де треба обрати правильну відповідь. Поки учень читає запитання, час зупинено. Зірки дають за відповіді, а не за швидкість. Рекорд і «привид» зберігаються лише в браузері цього комп’ютера.',
+        '<b>🤖 Арена роботів</b> і <b>🌻 Сад знань</b> — ще дві 3D-гри для 5–9 класів. Під час запитання гра зупиняється. Три рівні складності; для 5–6 класів спочатку обрано «Легко». Роботи та шкідники лише «вимикаються» чи зникають, насильства над людьми немає.',
         '«Знавця» й «Дебати» зручно проводити з усім класом на проєкторі.'],
         ['Зірки за ігри не впливають на оцінки.', 'У «Дебатах» немає правильної сторони: гра вчить добирати аргументи.']),
       sec('t-chat', '💬', 'Чат', 'Спілкування з учнями, іншими вчителями та адміністратором.', [
@@ -1088,7 +1086,6 @@
       if (p[0] === 'sim') return await renderSim(p[1], p[2], p[3]);
       if (p[0] === 'my') return await renderMy(p[1]);
       if (p[0] === 'achievements') return await renderAchievements();
-      if (p[0] === 'play1') return await renderFirst(p[1], p[2]);
       if (p[0] === 'blocks' || (p[0] === 'games' && p[1] === 'blocks3')) return await renderBlocks(p[0] === 'blocks' ? p[1] : '');
       if (p[0] === 'games') return await renderGames(p[1], p[2], p[3]);
       if (p[0] === 'chat') return await renderChat(p[1], p[2], p[3]);
@@ -1217,7 +1214,7 @@
         <a class="card subject-tile ${s.ready ? '' : 'soon'}" style="--c:${k.color}" href="${s.ready ? '#/course/' + s.id : 'javascript:void(0)'}" ${s.ready ? '' : 'data-soon'}>
           <span class="ico">${s.icon}</span>
           <span class="st-body"><h3>${esc(s.name)}${s.hidden ? ' <span class="tag">🙈 приховано</span>' : ''}</h3><span class="muted st-sub" id="prog-${s.id}">${s.ready ? (hasNotes(s.id) ? 'Конспект та тести' : 'Презентації та тести') : '⏳ Матеріали готуються'}</span></span>
-        </a>`).join('')}${firstCard(n)}</div>`;
+        </a>`).join('')}</div>`;
     $app.querySelectorAll('[data-soon]').forEach(a => a.addEventListener('click', () => toast('Матеріали з цього предмета ще готуються')));
   }
 
@@ -1512,7 +1509,7 @@
     const course = await loadCourse(id);
     if (course.primary) document.body.classList.add('theme-primary');
     const lesson = course.sections.flatMap(s => s.lessons).find(l => l.id === lid);
-    if (lesson && (+meta.cls >= 5 || (gi != null && !/^\d+$/.test(gi)))) return await renderArena(id, lid, gi, meta, course, lesson);
+    if (lesson && +meta.cls >= 5) return await renderArena(id, lid, gi, meta, course, lesson);
     if (!lesson || !Games.has(id, lid)) throw new Error('Ігри до цього уроку не знайдено');
     const o = { uid: user.uid, course: id, lesson: lid, href: i => `#/games/${id}/${lid}/${i}`, menuHref: `#/games/${id}/${lid}`,
       lvl: Math.min(4, Math.max(1, +meta.cls || 4)), /* складність ігор — за класом */
@@ -1523,8 +1520,7 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn light" href="#/slides/${id}/${lid}">🎞 Презентація</a><a class="btn light" href="#/test/${id}/lesson/${lid}">📝 Тест</a></div></div>
       <div id="gBox"></div>`;
     const box = $app.querySelector('#gBox');
-    if (gi == null) { Games.menu(box, o); const here = location.hash, more = document.createElement('section'); more.className = 'arena-more'; (box.querySelector('.games-menu') || box).after(more);
-      try { const ao = await arenaOpts(id, lid, meta, course); if (location.hash === here) { more.innerHTML = '<h2>🎡 Великі ігри</h2><div></div>'; Arena.menu(more.lastElementChild, ao); } } catch (e) { console.warn('arena', e); } }
+    if (gi == null) Games.menu(box, o);
     else view = Object.assign({ active: false }, Games.play(box, o, +gi));
   }
 
@@ -1534,27 +1530,14 @@
     if (!document.getElementById('arenaCss')) { const c = document.createElement('link'); c.id = 'arenaCss'; c.rel = 'stylesheet'; c.href = 'css/arena.css?v=' + (window.APP_VERSION || ''); document.head.appendChild(c); }
     await loadScript('js/arena/mine.js'); await loadScript('js/arena/debates.js'); await loadScript('js/arena/arena.js');
   }
-  async function arenaOpts(id, lid, meta, course, base) {
-    await loadArena(); base = base || `#/games/${id}/${lid}`;
-    let all = {}; try { all = user.role === 'student' && Store.myGameStars ? await Store.myGameStars() : {}; } catch (e) { /* немає зв’язку: лишаються зірки з браузера */ }
-    const pre = `${id}~${lid}~`, stars = {}; for (const k in all) if (k.startsWith(pre)) stars[k.slice(pre.length)] = +all[k] || 0;
-    return { uid: user.uid, course, lid, cls: +meta.cls, stars, sum: all, href: k => `${base}/${k}`, menuHref: base,
-      onStars: (k, best) => { if (user.role === 'student' && Store.saveGameStars) Store.saveGameStars({ [pre + k]: best }).catch(() => { /* зірки лишаються в браузері */ }); } };
-  }
-  /* ---------------- ігри для 1 класу: уроків ще немає, тож запитання зі свого набору (js/arena/first.js) ---------------- */
-  async function renderFirst(lid, kind) {
-    if (user.role === 'student' && +user.cls !== 1) { location.hash = '#/'; return; }
-    document.body.classList.add('theme-primary'); const here = location.hash; $app.innerHTML = '<div class="loader"><span></span></div>';
-    await loadScript('js/arena/first.js'); const course = window.ARENA_FIRST, L = course.sections[0].lessons, l = L.find(x => x.id === lid), home = `<a href="#/class/1">1 клас</a><span>›</span>`;
-    if (!l) { if (location.hash === here) $app.innerHTML = `<div class="crumbs">${home}<span>Ігри</span></div><div class="page-head"><div><h1>🎡 Ігри для 1 класу</h1><p>Обери тему запитань</p></div></div><div class="grid subject-grid">${L.map(x => `<a class="card subject-tile" style="--c:#E8505B" href="#/play1/${x.id}"><span class="ico">${x.emoji}</span><span class="st-body"><h3>${esc(x.title)}</h3><span class="muted st-sub">4 гри</span></span></a>`).join('')}</div>`; return; }
-    const o = await arenaOpts('play1', lid, { cls: 1 }, course, `#/play1/${lid}`); if (location.hash !== here) return;
-    $app.innerHTML = `<div class="crumbs">${home}<a href="#/play1">Ігри</a><span>›</span>${kind ? `<a href="${o.menuHref}">${esc(l.title)}</a><span>›</span><span>${esc((Arena.META[kind] || {}).n || 'Гра')}</span>` : `<span>${esc(l.title)}</span>`}</div><div class="page-head"><div><h1>${l.emoji} ${esc(l.title)}</h1><p>1 клас · ігри</p></div></div><div id="gBox"></div>`;
-    const box = $app.querySelector('#gBox'); if (!kind) Arena.menu(box, o); else view = Object.assign({ active: false }, Arena.play(box, o, kind));
-  }
-  const firstCard = n => +n === 1 ? '<a class="card subject-tile" style="--c:#E8505B" href="#/play1"><span class="ico">🎡</span><span class="st-body"><h3>Ігри</h3><span class="muted st-sub">Паркур, роботи, сад і їжачки</span></span></a>' : '';
   async function renderArena(id, lid, kind, meta, course, lesson) {
     const here = location.hash; $app.innerHTML = '<div class="loader"><span></span></div>';
-    const o = await arenaOpts(id, lid, meta, course); if (location.hash !== here) return;
+    await loadArena();
+    let all = {}; try { all = user.role === 'student' && Store.myGameStars ? await Store.myGameStars() : {}; } catch (e) { /* немає зв’язку: лишаються зірки з браузера */ }
+    if (location.hash !== here) return;
+    const pre = `${id}~${lid}~`, stars = {}; for (const k in all) if (k.startsWith(pre)) stars[k.slice(pre.length)] = +all[k] || 0;
+    const o = { uid: user.uid, course, lid, cls: +meta.cls, stars, sum: all, href: k => `#/games/${id}/${lid}/${k}`, menuHref: `#/games/${id}/${lid}`,
+      onStars: (k, best) => { if (user.role === 'student' && Store.saveGameStars) Store.saveGameStars({ [pre + k]: best }).catch(() => { /* зірки лишаються в браузері */ }); } };
     $app.innerHTML = `<div class="crumbs"><a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span>${kind ? `<a href="${o.menuHref}">Ігри</a><span>›</span><span>${esc((Arena.META[kind] || {}).n || 'Гра')}</span>` : '<span>Ігри</span>'}</div>
       <div class="page-head"><div><h1>${esc(lesson.emoji || '')} ${esc(lesson.title)}</h1><p>${pm(id)} ${lesson.n} · ігри до уроку</p></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn light" href="#/slides/${id}/${lid}">🎞 Презентація</a><a class="btn light" href="#/test/${id}/lesson/${lid}">📝 Тест</a></div></div><div id="gBox"></div>`;
@@ -2256,7 +2239,6 @@
         <div class="todo-head"><h2>🔔 Що зробити зараз</h2>
           <div class="fchips" id="todoChips"><button class="fchip ${filt === 'all' ? 'on' : ''}" data-f="all">Усе</button>${it.map(x => `<button class="fchip ${filt === x.s.id ? 'on' : ''}" data-f="${x.s.id}">${esc(x.s.icon)} ${esc(x.s.name)}${x.overdue.length ? ` <i class="b">${x.overdue.length}</i>` : ''}</button>`).join('')}</div></div>
         <div id="todoList"></div></div>` : ''}
-      ${+k.cls === 1 ? `<h2 class="stu-h">Ігри</h2><div class="grid subject-grid">${firstCard(1)}</div>` : ''}
       <h2 class="stu-h">Мої предмети</h2>
       <div class="subj-cards">${it.map(x => `
         <div class="card subj-card" style="--c:${esc(k.color)}">
@@ -4200,7 +4182,7 @@
 
   /* офлайн-копія: замість входу — вибір класу */
   function renderOfflinePick() {
-    const LI = window.LESSON_INDEX || {}; const classes = BASE_CATALOG.filter(k => +k.cls === 1 || k.subjects.some(s => s.id && LI[s.id])).map(k => +k.cls); /* лише класи, для яких є матеріали; у 1 класі поки що ігри */
+    const LI = window.LESSON_INDEX || {}; const classes = BASE_CATALOG.filter(k => k.subjects.some(s => s.id && LI[s.id])).map(k => +k.cls); /* лише класи, для яких є матеріали */
     $app.innerHTML = `
       <div class="login-wrap off-wrap">
         <div class="login-hero">
