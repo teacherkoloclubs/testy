@@ -1028,10 +1028,24 @@
     setTimeout(tick, 60);
   }
   /* швидкий перехід до параграфа на сторінці предмета */
+  /* шапка: якщо меню не вміщується в один рядок, переносимо його в другий; висоту шапки знає CSS (--tb) */
+  const fitTopbar = () => { const t = document.querySelector('.topbar'), n = document.getElementById('topnav'); if (!t || !n) return;
+    t.classList.remove('tb-two');
+    const r = t.querySelector('.brand-text'), over = [...t.children].reduce((m, c) => Math.max(m, c.getBoundingClientRect().right), 0) > t.clientWidth + 1;
+    if (innerWidth > 900 && (over || t.offsetHeight > 78 || (r && r.offsetHeight > 46))) t.classList.add('tb-two');
+    if (t.offsetHeight) document.documentElement.style.setProperty('--tb', t.offsetHeight + 'px'); };
+  window.addEventListener('resize', fitTopbar);
+  { const t = document.querySelector('.topbar'); if (t && window.MutationObserver) { let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; fitTopbar(); }); }).observe(t, { childList: true, subtree: true, characterData: true }); } }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTopbar);
+  let pnavHold = 0, pnavT = 0;
+  const pnavShow = n => { const nav = document.getElementById('pnav'); if (!nav) return; nav.querySelectorAll('.pnav-sec').forEach(b => b.classList.toggle('on', +b.dataset.sec === n)); nav.querySelectorAll('.pnav-chips').forEach(c => { c.hidden = +c.dataset.chips !== n; }); };
+  /* під час гортання показуємо параграфи того розділу, який зараз на екрані */
+  window.addEventListener('scroll', () => { const t = Date.now(); if (t < pnavHold || t - pnavT < 120 || !document.getElementById('pnav')) return; pnavT = t; let cur = 0; document.querySelectorAll('.section-block').forEach(x => { if (x.getBoundingClientRect().top < window.innerHeight * 0.45) cur = +x.id.slice(4); }); if (cur) pnavShow(cur); }, { passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-go]'); if (!b || !$app.contains(b)) return;
     const el = document.getElementById(b.dataset.go); if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - (b.classList.contains('pnav-sec') ? 90 : window.innerHeight / 2 - el.offsetHeight / 2);
+    if (b.dataset.sec) { pnavShow(+b.dataset.sec); pnavHold = Date.now() + 1200; }
+    const top = el.getBoundingClientRect().top + window.scrollY - (b.classList.contains('pnav-sec') ? (document.querySelector('.topbar') || { offsetHeight: 70 }).offsetHeight + 72 : window.innerHeight / 2 - el.offsetHeight / 2);
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     if (!b.classList.contains('pnav-sec')) { el.classList.remove('les-flash'); void el.offsetWidth; el.classList.add('les-flash'); setTimeout(() => el.classList.remove('les-flash'), 2200); }
   });
@@ -1258,6 +1272,13 @@
     const nextT = allTests.find(t => !isDone(t.key));
     const crumbs = `<div class="crumbs">${isStaff() ? `<a href="#/">Класи</a><span>›</span>` : ''}<a href="#/class/${meta.cls}">${meta.cls} клас</a><span>›</span><span>${esc(meta.name)}</span></div>`;
 
+    /* лабораторні й симуляції стоять під своїм параграфом; без прив’язки — вгорі розділу */
+    const lids = new Set(lessons.map(l => l.id)), ex = {}, put = (k, h) => (ex[k] = ex[k] || []).push(h);
+    labs.forEach(x => put(lids.has(x.lesson) ? x.lesson : 'sec' + x.sec, `<a class="les-x lab" href="#/lab/${id}/${x.n}" title="Лабораторна робота № ${x.n}: вимірювання, таблиця, висновок"><i>🔬</i><span><b>Лабораторна № ${x.n}.</b> ${esc(x.title)}</span></a>`));
+    simsFlat(sims).forEach(x => { const lid = simLesson(id, x.n, x.i); put(lids.has(lid) ? lid : 'sec' + x.n, `<a class="les-x" href="#/sim/${id}/${x.n}/${x.i}" title="Симуляція: інтерактивна модель із завданнями"><i>🧪</i><span>${esc(x.x.title)}</span></a>`); });
+    const extras = (lid, sec) => { const a = ex[lid || 'sec' + sec]; return a ? `<div class="les-ex ${lid ? '' : 'sec'}">${a.join('')}</div>` : ''; };
+    const nav0 = ((user.role === 'student' && course.sections.find(s => s.lessons.some(l => !isDone(l.id)))) || course.sections[0] || {}).n;
+
     $app.innerHTML = `${crumbs}
       <div class="course-hero" style="--c:${meta.color}">
         <div><h1>${esc(meta.name)} · ${meta.cls} клас</h1><p>${bookLine(course, { short: true })}</p>${meta.archived ? `<p style="font-size:14px">🗄 Архівне видання${meta.editionLabel ? ': ' + esc(meta.editionLabel) : ''}</p>` : ''}
@@ -1266,15 +1287,15 @@
           ${nextT ? `<a class="btn light sm" style="margin-top:12px" href="${nextT.href}">Наступний: ${esc(nextT.short)} →</a>` : '<p style="margin-top:8px">🎉 Усі тести виконано!</p>'}` : `<p style="font-size:14px">${lessons.length} ${plural(lessons.length, 'урок', 'уроки', 'уроків')} · ${course.sections.length} ${plural(course.sections.length, 'розділ', 'розділи', 'розділів')}</p>`}
         </div><div class="big-ico">${meta.icon}</div>
       </div>
-      <nav class="card pnav" id="pnav" aria-label="Швидкий перехід до параграфа"><div class="pnav-h">🧭 Швидкий перехід до параграфа</div>
-        ${course.sections.map(s => `<div class="pnav-row"><button type="button" class="pnav-sec" data-go="sec-${s.n}" style="--sc:${s.color || meta.color}" title="${esc(s.title)}">${s.n}</button><div class="pnav-chips">${s.lessons.map(l => `<button type="button" class="pnav-p ${user.role === 'student' && isDone(l.id) ? 'done' : ''}" data-go="les-${l.id}" title="${pm(id)}${l.n}. ${esc(l.title)}">${pm(id) === '§' ? '§' : ''}${l.n}</button>`).join('')}<button type="button" class="pnav-p pnav-t ${user.role === 'student' && isDone('section-' + s.n) ? 'done' : ''}" data-go="sum-${s.n}" title="Підсумковий тест за розділ ${s.n}">🏁</button></div></div>`).join('')}
+      <nav class="card pnav" id="pnav" aria-label="Швидкий перехід до параграфа"><span class="pnav-h">🧭 Розділ</span>
+        <div class="pnav-secs">${course.sections.map(s => `<button type="button" class="pnav-sec ${s.n === nav0 ? 'on' : ''}" data-go="sec-${s.n}" data-sec="${s.n}" style="--sc:${s.color || meta.color}" title="${esc(s.title)}">${s.n}</button>`).join('')}</div>
+        ${course.sections.map(s => `<div class="pnav-chips" data-chips="${s.n}" ${s.n === nav0 ? '' : 'hidden'}>${s.lessons.map(l => `<button type="button" class="pnav-p ${user.role === 'student' && isDone(l.id) ? 'done' : ''}" data-go="les-${l.id}" title="${pm(id)}${l.n}. ${esc(l.title)}">${pm(id) === '§' ? '§' : ''}${l.n}</button>`).join('')}<button type="button" class="pnav-p pnav-t ${user.role === 'student' && isDone('section-' + s.n) ? 'done' : ''}" data-go="sum-${s.n}" title="Підсумковий тест за розділ ${s.n}">🏁</button></div>`).join('')}
       </nav>
       ${hasUnits(id) ? unitsCard(id, results) : ''}${hasKr(id) ? krCard(id, results) : ''}${simsCount(sims) ? simsCard(id, sims) : ''}${labs.length ? labsCard(id, labs) : ''}${window.BlocksPortal ? BlocksPortal.card(id) : ''}${drillCard(id, course)}${critCard(meta)}
       ${course.sections.map(s => `
         <section class="section-block" id="sec-${s.n}">
           <div class="section-head"><span class="sn" style="--sc:${s.color || meta.color}">${s.n}</span><h2>${esc(s.title)}</h2><span class="tag">${s.lessons.length} ${plural(s.lessons.length, 'урок', 'уроки', 'уроків')}</span></div>
-          ${labs.filter(x => x.sec === s.n).map(x => `<a class="card sim-row lab-row" id="les-lab-${x.n}" href="#/lab/${id}/${x.n}"><span class="sim-row-i">🔬</span><span><b>Лабораторна робота № ${x.n}: ${esc(x.title)}</b><small>Віртуальний дослід за підручником · до § ${lessonNo(id, x.lesson) || ''} · вимірювання, таблиця, висновок</small></span><span class="btn brand sm">Виконати</span></a>`).join('')}
-          ${(sims[s.n] || []).map((x, i) => `<a class="card sim-row" id="les-sim-${s.n}-${i}" href="#/sim/${id}/${s.n}/${i}"><span class="sim-row-i">🧪</span><span><b>Симуляція: ${esc(x.title)}</b><small>Інтерактивна модель до теми розділу · з завданнями</small></span><span class="btn brand sm">Відкрити</span></a>`).join('')}
+          ${extras('', s.n)}
           <div class="lesson-list">
             ${s.lessons.map(l => `
               <div class="card lesson-row" id="les-${l.id}">
@@ -1290,6 +1311,7 @@
                   ${user.role === 'student' ? g(l.id) : ''}
                   ${user.role === 'student' && bm['mark:' + l.id] && bm['mark:' + l.id].best != null ? `<span class="grade ${gradeClass(bm['mark:' + l.id].best)}" title="Оцінка за урок від учителя">✍️ ${gt(bm['mark:' + l.id].best)}</span>` : ''}
                 </div>
+                ${extras(l.id)}
               </div>`).join('')}
             <div class="card lesson-row summary-row" data-sec="${s.n}" id="sum-${s.n}">
               <span class="pnum blank"></span><span class="ln">🏁</span>
@@ -1898,8 +1920,12 @@
   async function loadSims(id) {
     window.SIMS_DATA = window.SIMS_DATA || {};
     if (!window.SIMS_DATA[id]) { try { await loadScript(`data/sims/${id}.js`); } catch (e) { window.SIMS_DATA[id] = {}; } }
+    if (!window.SIMS_MAP) { try { await loadScript('data/sims-map.js'); } catch (e) { window.SIMS_MAP = {}; } }
     return window.SIMS_DATA[id] || {};
   }
+  const lessonOf = (course, lid) => lid ? course.sections.flatMap(q => q.lessons).find(l => l.id === lid) : null;
+  /* id уроку, до якого належить симуляція (data/sims-map.js) */
+  const simLesson = (id, sec, i) => { const n = (((window.SIMS_MAP || {})[id] || {})[sec] || '').split(' ')[i]; return n ? 'l' + n : ''; };
   const simsCount = sims => Object.values(sims || {}).reduce((a, l) => a + l.length, 0);
   const simsFlat = sims => Object.keys(sims).sort((a, b) => a - b).flatMap(n => sims[n].map((x, i) => ({ n: +n, i, x })));
   /* ---- лабораторні роботи (фізика 7–9) ---- */
@@ -2072,7 +2098,7 @@
     const course = await loadCourse(id); const sims = await loadSims(id);
     $app.innerHTML = `<div class="crumbs"><a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span><span>Симуляції</span></div>
       <div class="course-hero" style="--c:${meta.color}"><div><h1>🧪 Симуляції · ${esc(meta.name)}, ${meta.cls} клас</h1><p>Інтерактивні моделі до кожної теми: змінюй параметри, спостерігай, роби висновки й перевіряй себе завданнями.</p></div><div class="big-ico">🔬</div></div>
-      <div class="sim-grid">${course.sections.map(s => (sims[s.n] || []).map((x, i) => `<a class="card sim-tile" href="#/sim/${id}/${s.n}/${i}"><span class="sim-tile-n" style="--sc:${s.color || meta.color}">${s.n}</span><b>${esc(x.title)}</b><small>Розділ ${s.n}. ${esc(s.title)}</small></a>`).join('')).join('') || '<div class="card empty"><span class="e">🧪</span>Симуляції для цього курсу ще готуються.</div>'}</div>`;
+      <div class="sim-grid">${course.sections.map(s => (sims[s.n] || []).map((x, i) => `<a class="card sim-tile" href="#/sim/${id}/${s.n}/${i}"><span class="sim-tile-n" style="--sc:${s.color || meta.color}">${s.n}</span><b>${esc(x.title)}</b><small>${(l => l ? `${pm(id) === '§' ? '§' : 'Урок '}${l.n}. ${esc(l.title)}` : `Розділ ${s.n}. ${esc(s.title)}`)(lessonOf(course, simLesson(id, s.n, i)))}</small></a>`).join('')).join('') || '<div class="card empty"><span class="e">🧪</span>Симуляції для цього курсу ще готуються.</div>'}</div>`;
   }
   async function renderSim(id, n, i) {
     const meta = catalogSubject(id);
@@ -2082,10 +2108,10 @@
     const list = simsFlat(sims), k = list.findIndex(x => x.n === +n && x.i === +(i || 0));
     if (k < 0) { location.hash = '#/sims/' + id; return; }
     const cur = list[k], sec = course.sections.find(s => s.n === cur.n) || { title: '' };
-    const prev = list[k - 1], next = list[k + 1];
+    const prev = list[k - 1], next = list[k + 1], les = lessonOf(course, simLesson(id, cur.n, cur.i));
     const nav = `<div class="sim-nav">${prev ? `<a class="btn light sm" href="#/sim/${id}/${prev.n}/${prev.i}">← Попередня</a>` : ''}<a class="btn light sm" href="#/sims/${id}">Усі симуляції</a>${next ? `<a class="btn light sm" href="#/sim/${id}/${next.n}/${next.i}">Наступна →</a>` : ''}</div>`;
     view = await Sims.open($app, { course: id, sim: cur.x, loadScript, nav,
-      subtitle: `${meta.name} · ${meta.cls} клас · Розділ ${cur.n}. ${sec.title}`,
+      subtitle: `${meta.name} · ${meta.cls} клас · ${les ? `${pm(id) === '§' ? '§' : 'Урок '}${les.n}. ${les.title}` : `Розділ ${cur.n}. ${sec.title}`}`,
       crumbs: `<div class="crumbs"><a href="#/course/${id}">${esc(meta.name)} · ${meta.cls} клас</a><span>›</span><a href="#/sims/${id}">Симуляції</a><span>›</span><span>${esc(cur.x.title)}</span></div>` });
   }
 
