@@ -20,6 +20,7 @@
     parkour: { i: '🏝️', n: 'Паркур знань', a: '3D-пригода: біжи небесними островами, стрибай через пастки й відчиняй брами відповідями.' },
     robots: { i: '🤖', n: 'Арена роботів', a: 'Командний бій 3 на 3: збирай енергоядра, а відповідями збільшуй рахунок своєї команди.' },
     garden: { i: '🌻', n: 'Сад знань', a: 'Захисти сад від шкідників: відповідай, і рослини ростимуть, а між іграми покращуй їхні сорти.' },
+    hedge: { i: '🦔', n: 'Летючі їжачки', a: 'Рогатка, фортеці й справжня фізика: відповідай, заряджай їжачків з уміннями та збивай Хмуриків.' },
     quest: { i: '🗺️', n: 'Квест-карта розділу', a: 'Пливи від острова до острова. Кожен острів — урок розділу з трьома випробуваннями.' },
     detective: { i: '🕵️', n: 'Детектив', a: 'Впізнай поняття за підказками. Що менше підказок відкриєш, то більше балів.' },
     chain: { i: '🔗', n: 'Ланцюжок', a: 'З’єднай ланки в правильній послідовності.' },
@@ -290,15 +291,22 @@
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + '?v=' + (window.APP_VERSION || ''); s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
   /* запитання з варіантами для 3D-ігор: спершу з уроку, далі з пройдених уроків розділу */
   const bank = M => { const norm = o => shuffle(o.qs.filter(q => q.a.length <= 4).map(q => ({ q: q.q, e: q.e, a: q.a, c: q.c, ex: q.ex }))), tf = o => shuffle(o.tf).map(x => ({ q: x.q, a: ['Правда', 'Неправда'], c: x.ok ? 0 : 1, ex: x.ex, tf: 1 })), terms = shuffle(M.terms.map(p => pairQ(p, M.terms)).filter(Boolean)).slice(0, 4), own = norm(M.own), otf = tf(M.own), r = []; while (own.length || otf.length) { r.push(...own.splice(0, 3)); r.push(...otf.splice(0, 1)); } return r.concat(shuffle(norm(M.past).concat(tf(M.past).slice(0, 6), terms))); };
-  const play3d = (file, name) => (st, M, api) => {
+  /* 1–4 класи: кнопка «прочитай уголос», якщо на пристрої є український голос */
+  const readAloud = (st, api) => {
+    const S = window.speechSynthesis; if (!S || api.cls > 4) return; const voice = () => S.getVoices().find(v => /^uk/i.test(v.lang)); voice();
+    const mo = new MutationObserver(() => { const q = st.querySelector('.pk-quiz:not([hidden]) .pk-qh'), v = voice(); if (!q || !v || q.querySelector('.pk-say')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'pk-say'; b.textContent = '🔊 Прочитай'; b.onclick = () => { const box = q.parentNode, t = [box.querySelector('h3').textContent.replace(/[^\p{L}\p{N}\s.,!?:;()«»+−\-–—=<>’'\/·×]/gu, '')]; box.querySelectorAll('.pk-ans button').forEach((x, i) => t.push('АБВГ'[i] + ': ' + x.querySelector('span').textContent)); S.cancel(); const u = new SpeechSynthesisUtterance(t.join('. ')); u.lang = 'uk-UA'; u.voice = v; u.rate = 0.92; S.speak(u); }; q.appendChild(b); });
+    mo.observe(st, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }); api.off(() => { mo.disconnect(); S.cancel(); });
+  };
+  const play3d = (file, name, lib) => (st, M, api) => {
     st.innerHTML = '<div class="loader"><span></span></div>';
-    (async () => { if (!window.THREE3) await script('js/arena/three.js'); if (!window[name]) await script('js/arena/' + file); })()
-      .then(() => { if (!api.dead()) window[name](st, M, api, { esc, rt, shuffle, pairQ, plain, bank }); })
+    (async () => { if (!window[lib ? 'Matter' : 'THREE3']) await script('js/arena/' + (lib || 'three.js')); if (!window[name]) await script('js/arena/' + file); })()
+      .then(() => { if (!api.dead()) readAloud(st, api); window[name](st, M, api, { esc, rt, shuffle, pairQ, plain, bank }); })
       .catch(e => { console.warn(file, e); if (!api.dead()) st.innerHTML = '<div class="ar-note no"><b>Гра не завантажилася.</b> Перевір інтернет і онови сторінку.</div>'; });
   };
   PLAY.parkour = play3d('parkour.js', 'ParkourGame');
   PLAY.robots = play3d('robots.js', 'RobotsGame'); /* командна гра 3 на 3 */
   PLAY.garden = play3d('garden.js', 'GardenGame'); /* захист саду з розвитком рослин */
+  PLAY.hedge = play3d('hedge.js', 'HedgeGame', 'matter.js'); /* рогатка й фізика */
 
   /* ---------- меню й запуск ---------- */
   const K = (o, k) => ['stars', o.uid, o.course.id, o.lid, k].join(':');
@@ -308,7 +316,7 @@
   const best = (o, k) => Math.max(LS.get(K(o, k), 0), (o.stars && o.stars[k]) || 0);
   window.Arena = {
     META, kinds(o) { return kindsOf(o, mineOf(o)); },
-    menu(box, o) { const M = mineOf(o), ks = kindsOf(o, M); box.innerHTML = `<div class="ar ar-menu ${o.cls <= 6 ? 'jr' : 'sr'}">${ks.map(k => `<a class="ar-tile k-${k}" href="${o.href(k)}"><span class="ar-ti">${META[k].i}</span><h3>${META[k].n}</h3><p>${META[k].a}</p>${starsHtml(best(o, k))}</a>`).join('')}</div><p class="ar-sub" style="margin-top:14px">Ігри складено з матеріалів цього уроку та вже пройдених уроків розділу. Зірки — не оцінки.</p>`; },
+    menu(box, o) { const M = mineOf(o), ks = kindsOf(o, M); box.innerHTML = `<div class="ar ar-menu ${o.cls <= 6 ? 'jr' : 'sr'}">${ks.map(k => `<a class="ar-tile k-${k}" href="${o.href(k)}"><span class="ar-ti">${META[k].i}</span><h3>${META[k].n}</h3><p>${META[k].a}</p>${starsHtml(best(o, k))}</a>`).join('')}</div><p class="ar-sub" style="margin-top:14px">Запитання — з матеріалів цього уроку та вже пройдених уроків розділу. Зірки — не оцінки.</p>`; },
     play(box, o, k) {
       const M = mineOf(o), ks = kindsOf(o, M); if (!PLAY[k] || !ks.includes(k)) throw new Error('Цієї гри немає для цього уроку');
       let off = [], dead = false; const stop = () => { off.forEach(f => f()); off = []; };
